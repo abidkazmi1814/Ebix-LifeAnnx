@@ -1,0 +1,48 @@
+[project]
+name = "lifeannx"
+version = "0.1.0"
+description = "LifeAnnx MVP - AI-assisted operations for life & annuity distribution"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "sqlalchemy>=2.0.30",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "psycopg[binary]>=3.2",
+    "python-multipart>=0.0.9",
+    "anthropic>=0.40",
+    "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.2",
+    "ruff>=0.5",
+]
+# Annx prototype (backend/annx): schema migrations for its development database.
+annx = [
+    "alembic>=1.13",
+]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["app*", "annx*"]
+
+[tool.setuptools.package-data]
+annx = ["migrations/*.ini", "migrations/*.py", "migrations/*.mako", "migrations/versions/*.py", "samples/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+ignore = ["B008"]

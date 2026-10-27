@@ -1,0 +1,27 @@
+"""Registry of every Annx table (all prefixed annx_, all carrying tenant_id).
+
+They share the LifeAnnx declarative base so foreign keys to the reused core tables (tenants, users) resolve.
+The schema itself is created only by the Annx Alembic migrations, never by LifeAnnx's create_all.
+"""
+
+from annx.organization.models import (  # noqa: F401
+    BusinessUnit,
+    PartnerProfile,
+    PartnerType,
+    Role,
+    RoleAction,
+    UserProfile,
+    UserRole,
+)
+from annx.products.models import (  # noqa: F401
+    DistributorProfile,
+    ProductProfile,
+    ProfileLink,
+    ProfileMessage,
+    StatusHistory,
+)
+from annx.review.models import Notification, ReviewDecision  # noqa: F401
+from annx.shelf.models import ProductActivation, Restriction, ShelfSetting  # noqa: F401
+from annx.suitability.models import ConfigHistory, Question, QuestionGroup, ReviewStop  # noqa: F401
+from annx.transactions.models import Transaction, TxEvent, UserSetting  # noqa: F401
+from annx.validation.models import Attachment, Document, ValidationRun  # noqa: F401

@@ -1,0 +1,250 @@
+{
+  "message_type": "annx.profile_message.v1",
+  "carrier_code": "EAC01",
+  "environment": "test",
+  "distributor_profiles": [
+    {
+      "code": "DP-XYZ",
+      "version": "1",
+      "name": "Unknown distributor (fictional)",
+      "distributor_partner_code": "NOPE01"
+    }
+  ],
+  "product_profiles": [
+    {
+      "carrier_product_code": "EAC-VA-1",
+      "version": "2026.1",
+      "name": "Example Variable Annuity (fictional)",
+      "product_type": "va",
+      "states_available": [
+        "OH",
+        "ZZ"
+      ],
+      "issue_age": {
+        "min": 80,
+        "max": 60
+      },
+      "premium": {
+        "min": 10000,
+        "max": 500
+      },
+      "surrender_period_years": 7,
+      "riders": [],
+      "allocations": [],
+      "rules": [
+        {
+          "code": "BAD-RULE",
+          "severity": "blocker",
+          "field": "owner.dob",
+          "message": "Uses an unknown operator",
+          "logic": {
+            "regex": [
+              {
+                "var": "owner.name"
+              },
+              ".*"
+            ]
+          }
+        }
+      ],
+      "distributor_profiles": [
+        "DP-XYZ"
+      ]
+    },
+    {
+      "carrier_product_code": "EAC-MYGA-3",
+      "version": "2026.1",
+      "name": "Steady Rate 3 (fictional)",
+      "product_type": "myga",
+      "states_available": [
+        "AK",
+        "AL",
+        "AR",
+        "AZ",
+        "CA",
+        "CO",
+        "CT",
+        "DC",
+        "DE",
+        "FL",
+        "GA",
+        "HI",
+        "IA",
+        "ID",
+        "IL",
+        "IN",
+        "KS",
+        "KY",
+        "LA",
+        "MA",
+        "MD",
+        "ME",
+        "MI",
+        "MN",
+        "MO",
+        "MS",
+        "MT",
+        "NC",
+        "ND",
+        "NE",
+        "NH",
+        "NJ",
+        "NM",
+        "NV",
+        "NY",
+        "OH",
+        "OK",
+        "OR",
+        "PA",
+        "RI",
+        "SC",
+        "SD",
+        "TN",
+        "TX",
+        "UT",
+        "VA",
+        "VT",
+        "WA",
+        "WI",
+        "WV",
+        "WY"
+      ],
+      "issue_age": {
+        "min": 0,
+        "max": 90
+      },
+      "premium": {
+        "min": 5000,
+        "max": 1000000
+      },
+      "surrender_period_years": 3,
+      "riders": [],
+      "allocations": [
+        {
+          "code": "FIXED-3",
+          "name": "3-year guaranteed rate (fictional)"
+        }
+      ],
+      "rules": [
+        {
+          "code": "PROD-AGE-MAX",
+          "severity": "blocker",
+          "field": "owner.dob",
+          "message": "Owner age exceeds the product's maximum issue age (90)",
+          "logic": {
+            "<=": [
+              {
+                "age_on": [
+                  {
+                    "var": "owner.dob"
+                  },
+                  {
+                    "var": "application.signed_date"
+                  }
+                ]
+              },
+              90
+            ]
+          }
+        },
+        {
+          "code": "PROD-PREM-MIN",
+          "severity": "blocker",
+          "field": "payment.premium",
+          "message": "Premium is below the product minimum (5,000)",
+          "logic": {
+            ">=": [
+              {
+                "var": "payment.premium"
+              },
+              5000
+            ]
+          }
+        },
+        {
+          "code": "PROD-PREM-MAX",
+          "severity": "blocker",
+          "field": "payment.premium",
+          "message": "Premium is above the product maximum (1,000,000) without carrier approval",
+          "logic": {
+            "<=": [
+              {
+                "var": "payment.premium"
+              },
+              1000000
+            ]
+          }
+        },
+        {
+          "code": "PROD-STATE",
+          "severity": "blocker",
+          "field": "application.state",
+          "message": "Product is not available in the application state",
+          "logic": {
+            "in": [
+              {
+                "var": "application.state"
+              },
+              [
+                "AK",
+                "AL",
+                "AR",
+                "AZ",
+                "CA",
+                "CO",
+                "CT",
+                "DC",
+                "DE",
+                "FL",
+                "GA",
+                "HI",
+                "IA",
+                "ID",
+                "IL",
+                "IN",
+                "KS",
+                "KY",
+                "LA",
+                "MA",
+                "MD",
+                "ME",
+                "MI",
+                "MN",
+                "MO",
+                "MS",
+                "MT",
+                "NC",
+                "ND",
+                "NE",
+                "NH",
+                "NJ",
+                "NM",
+                "NV",
+                "NY",
+                "OH",
+                "OK",
+                "OR",
+                "PA",
+                "RI",
+                "SC",
+                "SD",
+                "TN",
+                "TX",
+                "UT",
+                "VA",
+                "VT",
+                "WA",
+                "WI",
+                "WV",
+                "WY"
+              ]
+            ]
+          }
+        }
+      ],
+      "distributor_profiles": [
+        "DP-SRS"
+      ]
+    }
+  ]
+}

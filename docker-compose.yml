@@ -1,0 +1,45 @@
+# Local stack: PostgreSQL 16 + API + web.  Usage: docker compose up --build  →  http://localhost:8080
+# Development only: the seeded API keys are public and the database password is a placeholder.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: lifeannx
+      POSTGRES_PASSWORD: lifeannx
+      POSTGRES_DB: lifeannx
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lifeannx -d lifeannx"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: ./backend
+    environment:
+      LIFEANNX_ENV: dev
+      LIFEANNX_DATABASE_URL: postgresql+psycopg://lifeannx:lifeannx@db:5432/lifeannx
+      LIFEANNX_SEED_ON_STARTUP: "true"
+      LIFEANNX_AI_PROVIDER: ${LIFEANNX_AI_PROVIDER:-offline}
+      LIFEANNX_ANTHROPIC_MODEL: ${LIFEANNX_ANTHROPIC_MODEL:-claude-opus-5-5}
+      LIFEANNX_AI_EFFORT: ${LIFEANNX_AI_EFFORT:-medium}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata:

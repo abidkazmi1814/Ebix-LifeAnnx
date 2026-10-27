@@ -1,0 +1,428 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { useState, type ReactNode } from "react";
+import { Badge, Empty, useLoad } from "@lifeannx/components/ui";
+import type { TxDetail } from "../../api/types";
+import { useApi } from "../../auth";
+import { label } from "../shelf/common";
+
+// Code lists (mirror backend annx/transactions/sections.py and annx/shelf/restrictions.py; PD-21)
+const PLAN_TYPES = ["non_qualified", "traditional_ira", "roth_ira", "sep_ira", "inherited_ira"];
+const OWNER_TYPES = ["individual", "joint", "trust", "entity"];
+const PAYMENT_METHODS = ["check", "wire", "exchange_1035", "direct_transfer", "rollover"];
+const PROGRAMS = ["dollar_cost_averaging", "systematic_withdrawal", "auto_rebalancing"];
+const PAYOUT_OPTIONS = ["none_deferred", "life_only", "life_with_period_certain", "period_certain", "joint_life"];
+const RELATIONSHIPS = ["spouse", "child", "parent", "sibling", "trust", "estate", "other"];
+
+interface Props {
+  tx: TxDetail;
+  section: string;
+  readOnly: boolean;
+  busy: boolean;
+  onSave: (value: unknown, next: boolean) => void;
+}
+
+/** One wizard section: a draft edited locally and saved as a whole. */
+export function SectionForm(props: Props) {
+  const [draft, setDraft] = useState<any>(props.tx.data[props.section] ?? {});
+  const set = (patch: any) => setDraft((d: any) => ({ ...d, ...patch }));
+  const body = renderSection(props, draft, set);
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        props.onSave(clean(draft), true);
+      }}
+    >
+      <fieldset disabled={props.readOnly} style={{ border: "none", padding: 0, margin: 0 }}>
+        {body}
+        {!props.readOnly && (
+          <div className="row gap action-bar">
+            <button className="btn btn-primary" disabled={props.busy}>
+              Save and continue
+            </button>
+            <button type="button" className="btn" disabled={props.busy} onClick={() => props.onSave(clean(draft), false)}>
+              Save
+            </button>
+          </div>
+        )}
+      </fieldset>
+      <p className="small muted">
+        Saving keeps your progress; whether the application is complete is checked when you validate it (increment 6).
+      </p>
+    </form>
+  );
+}
+
+/** Drop empty strings so a cleared field is saved as "not entered". */
+export function clean(value: any): any {
+  if (Array.isArray(value)) return value.map(clean);
+  if (value && typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value)) if (v !== "" && v !== undefined) out[k] = clean(v);
+    return out;
+  }
+  return value;
+}
+
+function Field({ label: text, children }: { label: string; children: ReactNode }) {
+  return (
+    <label>
+      <span>{text}</span>
+      {children}
+    </label>
+  );
+}
+
+function Choice({ value, options, onChange, ariaLabel }: { value: any; options: string[]; onChange: (v: any) => void; ariaLabel?: string }) {
+  return (
+    <select aria-label={ariaLabel} value={value ?? ""} onChange={(e) => onChange(e.target.value || undefined)}>
+      <option value="">Choose…</option>
+      {options.map((o) => (
+        <option key={o} value={o}>
+          {label(o)}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+const num = (v: string) => (v === "" ? undefined : Number(v));
+
+function PersonFields({ person = {}, onChange, prefix }: { person?: any; onChange: (p: any) => void; prefix: string }) {
+  const set = (patch: any) => onChange({ ...person, ...patch });
+  return (
+    <div className="form-grid">
+      <Field label={`${prefix} first name`}>
+        <input value={person.first_name ?? ""} maxLength={80} onChange={(e) => set({ first_name: e.target.value })} />
+      </Field>
+      <Field label={`${prefix} last name`}>
+        <input value={person.last_name ?? ""} maxLength={80} onChange={(e) => set({ last_name: e.target.value })} />
+      </Field>
+      <Field label="Date of birth">
+        <input type="date" value={person.dob ?? ""} onChange={(e) => set({ dob: e.target.value })} />
+      </Field>
+      <Field label="Tax ID (last 4 digits only)">
+        <input
+          inputMode="numeric"
+          pattern="\d{4}"
+          maxLength={4}
+          value={person.tax_id_last4 ?? ""}
+          onChange={(e) => set({ tax_id_last4: e.target.value })}
+        />
+      </Field>
+      <Field label="Residence state">
+        <input maxLength={2} value={person.state ?? ""} onChange={(e) => set({ state: e.target.value.toUpperCase() })} />
+      </Field>
+      <Field label="Email">
+        <input type="email" value={person.email ?? ""} onChange={(e) => set({ email: e.target.value })} />
+      </Field>
+    </div>
+  );
+}
+
+function renderSection({ tx, section }: Props, d: any, set: (patch: any) => void): ReactNode {
+  switch (section) {
+    case "plan":
+      return (
+        <div className="form-grid">
+          <Field label="Plan type">
+            <Choice value={d.plan_type} options={PLAN_TYPES} onChange={(v) => set({ plan_type: v })} />
+          </Field>
+          <Field label="Owner type">
+            <Choice value={d.owner_type} options={OWNER_TYPES} onChange={(v) => set({ owner_type: v })} />
+          </Field>
+        </div>
+      );
+    case "features": {
+      const riders: string[] = d.riders ?? [];
+      if (!tx.product.riders.length) return <Empty>{tx.carrier_product_code} offers no riders.</Empty>;
+      return (
+        <div className="badges">
+          {tx.product.riders.map((r) => (
+            <label key={r} className="assignment">
+              <input
+                type="checkbox"
+                checked={riders.includes(r)}
+                onChange={(e) => set({ riders: e.target.checked ? [...riders, r] : riders.filter((x) => x !== r) })}
+              />{" "}
+              {r}
+            </label>
+          ))}
+        </div>
+      );
+    }
+    case "parties": {
+      const bens: any[] = d.beneficiaries ?? [];
+      const sameAsOwner = d.annuitant_same_as_owner ?? true;
+      return (
+        <>
+          <h4>Owner</h4>
+          <PersonFields prefix="Owner" person={d.owner} onChange={(owner) => set({ owner })} />
+          <label className="small">
+            <input
+              type="checkbox"
+              checked={sameAsOwner}
+              onChange={(e) => set({ annuitant_same_as_owner: e.target.checked, annuitant: e.target.checked ? undefined : {} })}
+            />{" "}
+            Annuitant is the owner
+          </label>
+          {!sameAsOwner && (
+            <>
+              <h4>Annuitant</h4>
+              <PersonFields prefix="Annuitant" person={d.annuitant} onChange={(annuitant) => set({ annuitant })} />
+            </>
+          )}
+          <h4>Beneficiaries</h4>
+          {bens.map((b, i) => {
+            const setB = (patch: any) => set({ beneficiaries: bens.map((x, j) => (i === j ? { ...x, ...patch } : x)) });
+            return (
+              <div key={i} className="form-grid" data-testid="beneficiary">
+                <Field label="Name">
+                  <input value={b.name ?? ""} onChange={(e) => setB({ name: e.target.value })} />
+                </Field>
+                <Field label="Relationship">
+                  <Choice value={b.relationship} options={RELATIONSHIPS} onChange={(v) => setB({ relationship: v })} />
+                </Field>
+                <Field label="Primary or contingent">
+                  <select value={b.kind ?? "primary"} onChange={(e) => setB({ kind: e.target.value })}>
+                    <option value="primary">primary</option>
+                    <option value="contingent">contingent</option>
+                  </select>
+                </Field>
+                <Field label="Percent">
+                  <input type="number" min={0} max={100} value={b.percent ?? ""} onChange={(e) => setB({ percent: num(e.target.value) })} />
+                </Field>
+                <button type="button" className="btn btn-small" onClick={() => set({ beneficiaries: bens.filter((_, j) => j !== i) })}>
+                  Remove
+                </button>
+              </div>
+            );
+          })}
+          <button type="button" className="btn btn-small" onClick={() => set({ beneficiaries: [...bens, { kind: "primary" }] })}>
+            Add beneficiary
+          </button>
+        </>
+      );
+    }
+    case "payments": {
+      const ex: any[] = d.exchanges ?? [];
+      return (
+        <>
+          <div className="form-grid">
+            <Field label={`Premium${tx.product.premium ? ` ($${tx.product.premium.min.toLocaleString()}–$${tx.product.premium.max.toLocaleString()})` : ""}`}>
+              <input type="number" min={0} step="0.01" value={d.premium ?? ""} onChange={(e) => set({ premium: num(e.target.value) })} />
+            </Field>
+            <Field label="Payment method">
+              <Choice value={d.method} options={PAYMENT_METHODS} onChange={(v) => set({ method: v })} />
+            </Field>
+            <Field label="Replaces an existing policy?">
+              <select
+                value={d.is_replacement === undefined ? "" : String(d.is_replacement)}
+                onChange={(e) => set({ is_replacement: e.target.value === "" ? undefined : e.target.value === "true" })}
+              >
+                <option value="">Choose…</option>
+                <option value="false">No</option>
+                <option value="true">Yes</option>
+              </select>
+            </Field>
+          </div>
+          <h4>1035 exchanges and replaced policies</h4>
+          {ex.map((x, i) => {
+            const setX = (patch: any) => set({ exchanges: ex.map((y, j) => (i === j ? { ...y, ...patch } : y)) });
+            return (
+              <div key={i} className="form-grid">
+                <Field label="Company">
+                  <input value={x.company ?? ""} onChange={(e) => setX({ company: e.target.value })} />
+                </Field>
+                <Field label="Policy number">
+                  <input value={x.policy_number ?? ""} onChange={(e) => setX({ policy_number: e.target.value })} />
+                </Field>
+                <Field label="Amount">
+                  <input type="number" min={0} value={x.amount ?? ""} onChange={(e) => setX({ amount: num(e.target.value) })} />
+                </Field>
+                <button type="button" className="btn btn-small" onClick={() => set({ exchanges: ex.filter((_, j) => j !== i) })}>
+                  Remove
+                </button>
+              </div>
+            );
+          })}
+          <button type="button" className="btn btn-small" onClick={() => set({ exchanges: [...ex, {}] })}>
+            Add policy
+          </button>
+        </>
+      );
+    }
+    case "allocations": {
+      const alloc: any[] = d.allocations ?? [];
+      const programs: string[] = d.programs ?? [];
+      const pct = (code: string) => alloc.find((a) => a.code === code)?.percent ?? "";
+      const setPct = (code: string, v: string) => {
+        const rest = alloc.filter((a) => a.code !== code);
+        set({ allocations: v === "" ? rest : [...rest, { code, percent: Number(v) }] });
+      };
+      const total = alloc.reduce((s, a) => s + (a.percent ?? 0), 0);
+      return (
+        <>
+          <table className="table compact">
+            <tbody>
+              {tx.product.allocations.map((a) => (
+                <tr key={a.code}>
+                  <td>
+                    <span className="mono small">{a.code}</span> {a.name}
+                  </td>
+                  <td style={{ width: 110 }}>
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      aria-label={`${a.code} percent`}
+                      value={pct(a.code)}
+                      onChange={(e) => setPct(a.code, e.target.value)}
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className={`small ${total === 100 ? "muted" : "warn-text"}`} data-testid="allocation-total">
+            Total {total}%
+          </div>
+          <h4>Programs</h4>
+          <div className="badges">
+            {PROGRAMS.map((p) => (
+              <label key={p} className="assignment">
+                <input
+                  type="checkbox"
+                  checked={programs.includes(p)}
+                  onChange={(e) => set({ programs: e.target.checked ? [...programs, p] : programs.filter((x) => x !== p) })}
+                />{" "}
+                {label(p)}
+              </label>
+            ))}
+          </div>
+        </>
+      );
+    }
+    case "payout":
+      return (
+        <div className="form-grid">
+          <Field label="Annuity date">
+            <input type="date" value={d.annuity_date ?? ""} onChange={(e) => set({ annuity_date: e.target.value })} />
+          </Field>
+          <Field label="Payout option">
+            <Choice value={d.payout_option} options={PAYOUT_OPTIONS} onChange={(v) => set({ payout_option: v })} />
+          </Field>
+        </div>
+      );
+    case "authorizations":
+      return (
+        <>
+          {(
+            [
+              ["e_signature", "The client will sign electronically"],
+              ["disclosure_acknowledged", "The client received and acknowledged the disclosure"],
+              ["replacement_notice_signed", "Replacement notice signed (if replacing a policy)"],
+            ] as const
+          ).map(([k, text]) => (
+            <label key={k} className="small" style={{ display: "block" }}>
+              <input type="checkbox" checked={!!d[k]} onChange={(e) => set({ [k]: e.target.checked })} /> {text}
+            </label>
+          ))}
+          <div className="form-grid">
+            <Field label="Application signed on">
+              <input type="date" value={d.signed_date ?? ""} onChange={(e) => set({ signed_date: e.target.value })} />
+            </Field>
+          </div>
+        </>
+      );
+    case "questions":
+      return <QuestionsSection tx={tx} answers={d.answers ?? {}} onChange={(answers) => set({ answers })} />;
+    case "producers": {
+      const prods: any[] = d.producers ?? [];
+      const total = prods.reduce((s, p) => s + (p.split_percent ?? 0), 0);
+      return (
+        <>
+          {prods.map((p, i) => {
+            const setP = (patch: any) => set({ producers: prods.map((x, j) => (i === j ? { ...x, ...patch } : x)) });
+            return (
+              <div key={i} className="form-grid" data-testid="producer">
+                <Field label="Producer">
+                  <input required value={p.name ?? ""} onChange={(e) => setP({ name: e.target.value })} />
+                </Field>
+                <Field label="Rep code">
+                  <input value={p.rep_code ?? ""} maxLength={20} onChange={(e) => setP({ rep_code: e.target.value })} />
+                </Field>
+                <Field label="Split %">
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    required
+                    value={p.split_percent ?? ""}
+                    onChange={(e) => setP({ split_percent: num(e.target.value) })}
+                  />
+                </Field>
+                <button type="button" className="btn btn-small" onClick={() => set({ producers: prods.filter((_, j) => j !== i) })}>
+                  Remove
+                </button>
+              </div>
+            );
+          })}
+          <div className={`small ${total === 100 ? "muted" : "warn-text"}`}>Total split {total}%</div>
+          <button type="button" className="btn btn-small" onClick={() => set({ producers: [...prods, { name: "", split_percent: 0 }] })}>
+            Add producer
+          </button>
+        </>
+      );
+    }
+    default:
+      return <Empty>Unknown section.</Empty>;
+  }
+}
+
+/** Client questions (LA-TXN-03): the server says which are shown and required for this transaction's saved data. */
+function QuestionsSection({ tx, answers, onChange }: { tx: TxDetail; answers: Record<string, any>; onChange: (a: any) => void }) {
+  const api = useApi();
+  const qs = useLoad(() => api.transactionQuestions(tx.id), [api, tx.id, tx.data_version]);
+  if (!qs.data) return <p>Loading…</p>;
+  const shown = qs.data.questions.filter((q) => q.shown);
+  const hidden = qs.data.questions.length - shown.length;
+  return (
+    <>
+      {shown.length === 0 && <Empty>Your firm has no questions for this application.</Empty>}
+      {shown.map((q) => (
+        <fieldset key={q.code} className="action-group" data-testid="client-question">
+          <legend>
+            {q.text} {q.required && <Badge tone="info">required</Badge>}
+          </legend>
+          <div className="badges">
+            {q.options.map((o) => {
+              const current = answers[q.code];
+              const checked = Array.isArray(current) ? current.includes(o.code) : current === o.code;
+              return (
+                <label key={o.code} className="assignment">
+                  <input
+                    type={q.kind === "multi_choice" ? "checkbox" : "radio"}
+                    name={q.code}
+                    checked={checked}
+                    onChange={(e) => {
+                      if (q.kind !== "multi_choice") return onChange({ ...answers, [q.code]: o.code });
+                      const list: string[] = Array.isArray(current) ? current : [];
+                      onChange({ ...answers, [q.code]: e.target.checked ? [...list, o.code] : list.filter((c) => c !== o.code) });
+                    }}
+                  />{" "}
+                  {o.label}
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+      ))}
+      {hidden > 0 && (
+        <p className="small muted">
+          {hidden} more question(s) depend on the client's details or earlier answers; save to see whether they apply.
+        </p>
+      )}
+    </>
+  );
+}

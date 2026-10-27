@@ -1,0 +1,91 @@
+/* Annx additions on top of the LifeAnnx design tokens (frontend/src/styles.css, imported read-only). */
+.annx-product {
+  font-weight: 700;
+  color: var(--primary);
+  margin-left: 4px;
+}
+.annx-tag {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--warning);
+  background: var(--warning-bg);
+  border-radius: 999px;
+  padding: 2px 7px;
+  vertical-align: middle;
+}
+.brand-lg .annx-tag {
+  font-size: 11px;
+}
+
+/* Tabs */
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.tab {
+  font: inherit; background: none; border: none; border-bottom: 2px solid transparent;
+  padding: 8px 12px; color: var(--muted); cursor: pointer;
+}
+.tab.active { color: var(--text); border-bottom-color: var(--primary); font-weight: 600; }
+
+/* Roles */
+.role-list { list-style: none; padding: 0; margin: 0; }
+.role-list > li { padding: 12px 0; border-bottom: 1px solid var(--border); }
+.badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.role-editor { border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; margin-bottom: 12px; }
+.action-group { border: none; padding: 0; margin: 10px 0 0; }
+.action-group legend { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 2px; }
+.action-group label.check { margin: 4px 0; }
+
+/* Users */
+.assignment {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12px; background: var(--bg);
+  border: 1px solid var(--border); border-radius: 999px; padding: 2px 4px 2px 8px; margin: 2px 4px 2px 0;
+}
+.link-btn {
+  font: inherit; background: none; border: none; color: var(--muted); cursor: pointer; padding: 0 4px;
+  line-height: 1; font-size: 14px;
+}
+.link-btn:hover:not(:disabled) { color: var(--danger); }
+.assign-form { margin-top: 6px; }
+.assign-form select { width: auto; max-width: 260px; }
+
+/* Products (increment 2) */
+tr.clickable { cursor: pointer; }
+tr.clickable:hover td { background: var(--bg); }
+tr.selected td { background: var(--info-bg); }
+.plain { list-style: none; padding: 0; margin: 4px 0; }
+.plain li { padding: 3px 0; }
+.error-list { margin: 6px 0; padding-left: 18px; color: var(--danger); font-size: 13px; }
+.error-list code { color: var(--text); }
+.status-history { list-style: none; padding: 0; margin: 0; }
+.status-history li { padding: 3px 0; }
+.status-chain { margin-bottom: 8px; }
+.profile-results > li { border-bottom: 1px solid var(--border); padding: 8px 0; }
+.action-bar { margin: 10px 0; }
+.action-bar input[type="date"] { width: auto; }
+.warn-text { color: var(--warning); font-weight: 600; }
+
+/* Wizard (increment 5) */
+.wizard { display: grid; grid-template-columns: 240px 1fr; gap: 16px; align-items: start; }
+@media (max-width: 800px) { .wizard { grid-template-columns: 1fr; } }
+.wizard-steps ol { list-style: none; padding: 0; margin: 0 0 12px; }
+.wizard-step {
+  display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; font: inherit; background: none;
+  border: none; border-radius: var(--radius); padding: 7px 8px; cursor: pointer; color: var(--text);
+}
+.wizard-step:hover { background: var(--bg); }
+.wizard-step.active { background: var(--info-bg); font-weight: 600; }
+.wizard-num {
+  display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 999px;
+  border: 1px solid var(--border); font-size: 12px; background: var(--surface, #fff);
+}
+
+/* Dashboard (increment 7) */
+.tile {
+  display: flex; flex-direction: column; gap: 2px; min-width: 150px; padding: 10px 14px; border: 1px solid var(--border);
+  border-radius: var(--radius); text-decoration: none; color: var(--text); background: var(--bg);
+}
+.tile:hover { border-color: var(--primary); }
+.tile-value { font-size: 22px; font-weight: 700; }
+.who .btn .badge { margin-left: 4px; }

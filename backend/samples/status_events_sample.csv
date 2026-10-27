@@ -1,0 +1,9 @@
+event_id,partner_ref,event_type,occurred_at,status,requirement_code,description,sla_days,detail
+EVT-1001,EAPP-77310,requirement_opened,2026-10-20T14:00:00Z,,MIB-CHECK,MIB and Rx check follow-up,7,
+EVT-1002,EAPP-77310,requirement_received,2026-10-22T09:30:00Z,,APS,Attending physician statement received,,
+EVT-1003,EAPP-77422,transfer,2026-10-21T16:10:00Z,,,1035 transfer funds requested from prior carrier,,Fictional prior carrier
+EVT-1004,EAPP-77501,nigo_return,2026-10-23T11:00:00Z,,,Carrier returned: illustration version outdated,,
+EVT-1005,EAPP-77501,status,2026-10-23T11:05:00Z,Pending,,,,
+EVT-1001,EAPP-77310,requirement_opened,2026-10-20T14:00:00Z,,MIB-CHECK,MIB and Rx check follow-up,7,
+EVT-1006,EAPP-99999,status,2026-10-24T10:00:00Z,Submitted,,Unknown partner reference (dead letter demo),,
+EVT-1007,EAPP-77310,status,2026-10-24T10:00:00Z,Teleported,,Unknown carrier status (dead letter demo),,

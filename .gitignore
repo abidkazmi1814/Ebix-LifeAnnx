@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+*.db
+.env
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+*.exe
+*.tsbuildinfo
+.env.annx
+annx_outbox/

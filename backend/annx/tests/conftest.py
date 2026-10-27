@@ -35,8 +35,8 @@ def db_url(tmp_path) -> Iterator[str]:
 
 
 @pytest.fixture
-def settings(db_url: str) -> AnnxSettings:
-    return AnnxSettings(env="test", database_url=db_url)
+def settings(db_url: str, tmp_path) -> AnnxSettings:
+    return AnnxSettings(env="test", database_url=db_url, outbox_dir=str(tmp_path / "outbox"))
 
 
 @pytest.fixture

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Card, Empty, ErrorBanner, useLoad } from "@lifeannx/components/ui";
+import { Badge, Card, Empty, ErrorBanner, useLoad } from "@lifeannx/components/ui";
 import type { SobQuery } from "../../api/types";
 import { useApi, useAuth } from "../../auth";
 import { COLUMNS, FIXED_COLUMNS, STATUSES, TxStatusBadge, nextSort, normaliseColumns } from "./common";
@@ -107,6 +107,14 @@ export function StatusOfBusiness() {
             </label>
           ))}
           <span className="small muted">No status ticked = everything except deleted</span>
+          <label className="assignment">
+            <input
+              type="checkbox"
+              checked={!!filters.rejected}
+              onChange={(e) => setFilters({ ...filters, rejected: e.target.checked || undefined })}
+            />{" "}
+            rejected by carrier only
+          </label>
         </div>
         {choosing && (
           <div className="badges" data-testid="column-chooser">
@@ -158,7 +166,18 @@ export function StatusOfBusiness() {
                   <tr key={t.id} className="clickable" onClick={() => navigate(`/transactions/${t.id}`)} data-testid="sob-row">
                     {shown.map((c) => (
                       <td key={c.id} className={c.id === "owner" ? "strong" : "small"}>
-                        {c.id === "status" ? <TxStatusBadge status={t.status} /> : c.value(t)}
+                        {c.id === "status" ? (
+                          <>
+                            <TxStatusBadge status={t.status} />
+                            {t.rejected_at && (
+                              <Badge tone="danger" testId="rejected">
+                                rejected by carrier
+                              </Badge>
+                            )}
+                          </>
+                        ) : (
+                          c.value(t)
+                        )}
                       </td>
                     ))}
                   </tr>

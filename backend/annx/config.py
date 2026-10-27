@@ -23,6 +23,14 @@ class AnnxSettings(BaseSettings):
     database_url: str = "sqlite:///./annx_dev.db"
     cors_origins: list[str] = ["http://localhost:5273", "http://127.0.0.1:5273"]
     check_schema_on_startup: bool = True
+    outbox_dir: str = "./annx_outbox"  # simulated DTCC files are written under <outbox_dir>/dtcc (PD-10)
+    # AI assistance (LA-AI): offline (deterministic, no network) by default; "off" switches it off entirely
+    ai_provider: Literal["offline", "off", "anthropic"] = "offline"
+    anthropic_api_key: str = ""
+    anthropic_model: str = "claude-opus-5-5"
+    ai_effort: str = "medium"
+    ai_timeout_seconds: int = 120
+    ai_max_tokens: int = 16000
 
 
 @lru_cache

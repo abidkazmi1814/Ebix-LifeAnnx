@@ -37,6 +37,10 @@ class TxSummary(BaseModel):
     updated_at: datetime
     submitted_at: datetime | None = None
     returned: bool = False  # declined at review and back with the rep
+    transmitted_at: datetime | None = None
+    rejected_at: datetime | None = None  # PD-07: "Rejected by carrier" flag; status stays transmitted
+    reject_code: str | None = None
+    reject_reason: str | None = None
     actions: list[str]
 
 

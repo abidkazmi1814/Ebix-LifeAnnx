@@ -413,6 +413,10 @@ export interface TxSummary {
   updated_at: string;
   submitted_at: string | null;
   returned: boolean;
+  transmitted_at: string | null;
+  rejected_at: string | null;
+  reject_code: string | null;
+  reject_reason: string | null;
   actions: string[];
 }
 
@@ -455,6 +459,7 @@ export interface SobQuery {
   q?: string;
   sort?: string;
   order?: "asc" | "desc";
+  rejected?: boolean;
 }
 
 // validation, documents and attachments (increment 6)
@@ -564,6 +569,96 @@ export interface Dashboard {
   review_queue?: { count: number; oldest_submitted_at: string | null };
   products_awaiting_activation?: string[];
   carrier_scheduled_products?: string[];
-  recent_rejects: unknown[];
+  recent_rejects: RejectSummary[];
+  awaiting_transmission?: number;
   unread_notifications: number;
+}
+
+// simulated transmission (increment 8)
+export interface OutboundFile {
+  id: string;
+  run_id: string;
+  filename: string;
+  carrier_code: string;
+  distributor_code: string;
+  record_count: number;
+  sha256: string;
+  path: string;
+  created_at: string;
+  content?: string;
+}
+
+export interface InboundFile {
+  id: string;
+  filename: string;
+  sha256: string;
+  status: "processed" | "failed";
+  matched: number;
+  problems: { record: number | null; message: string }[];
+  created_at: string;
+}
+
+export interface RejectSummary {
+  id: string;
+  confirmation_number: string | null;
+  owner_name: string;
+  reject_code: string | null;
+  reject_reason: string | null;
+  rejected_at: string;
+}
+
+// AI assistance (increment 9)
+export interface AIOutput {
+  id: string;
+  transaction_id: string;
+  task: "nigo_explanation" | "documentation_review";
+  status: "queued" | "succeeded" | "fallback" | "failed";
+  generated_by: "ai" | "rules_fallback" | null;
+  ai_generated: boolean;
+  label: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  output: Record<string, any>;
+  provider: string;
+  model: string;
+  prompt_version: string;
+  input_sha256: string;
+  attempts: number;
+  errors: string[];
+  requested_by_name: string;
+  created_at: string;
+  disposition: "accepted" | "dismissed" | null;
+  disposition_reason: string;
+  disposed_by_name: string;
+  disposed_at: string | null;
+}
+
+// audit (increment 10)
+export interface AuditEvent {
+  seq: number;
+  created_at: string;
+  actor_kind: string;
+  actor_id: string | null;
+  actor_name: string;
+  action: string;
+  entity_type: string;
+  entity_id: string | null;
+  payload: Record<string, unknown>;
+  prev_hash: string;
+  hash: string;
+}
+
+export interface AuditQuery {
+  from?: string;
+  to?: string;
+  action?: string;
+  actor?: string;
+  limit?: number;
+  offset?: number;
+}
+
+export interface ChainCheck {
+  ok: boolean;
+  events_checked: number;
+  first_bad_seq: number | null;
+  reason: string | null;
 }

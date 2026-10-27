@@ -9,10 +9,12 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/", label: "Home" },
   { to: "/transactions", label: "Status of Business", anyOf: ["status_of_business.view", "transaction.create"] },
   { to: "/review", label: "Review queue", anyOf: ["review.queue"] },
+  { to: "/transmission", label: "Transmission", anyOf: ["platform.operate", "report.run"] },
   { to: "/products", label: "Products", anyOf: ["profile.upload", "profile.activate"] },
   { to: "/shelf", label: "Shelf", anyOf: ["shelf.manage"] },
   { to: "/restrictions", label: "Restrictions", anyOf: ["restriction.manage"] },
   { to: "/suitability", label: "Suitability", anyOf: ["suitability.manage"] },
+  { to: "/audit", label: "Audit", anyOf: ["audit.view"] },
   { to: "/organization", label: "Organization", anyOf: ["organization.manage"] },
 ];
 

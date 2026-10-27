@@ -8,6 +8,9 @@ from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from annx import migrate
+from annx.ai.gateway import build_provider
+from annx.ai.router import router as ai_router
+from annx.auditlog.router import router as audit_router
 from annx.config import AnnxSettings, describe_database, get_settings
 from annx.db import open_database
 from annx.organization.router import router as organization_router
@@ -16,6 +19,7 @@ from annx.review.router import router as review_router
 from annx.shelf.router import router as shelf_router
 from annx.suitability.router import router as suitability_router
 from annx.transactions.router import router as transactions_router
+from annx.transmission.router import router as transmission_router
 from annx.validation.router import router as validation_router
 from app.core.db import Database
 from app.core.errors import install_error_handlers
@@ -47,6 +51,7 @@ def create_app(settings: AnnxSettings | None = None, database: Database | None =
     app = FastAPI(title="Annx API (LifeAnnx prototype)", version="0.1.0", lifespan=lifespan)
     app.state.settings = settings
     app.state.db = db
+    app.state.ai_provider = build_provider(settings)  # offline by default; never called at startup
     install_error_handlers(app)
     app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["*"], allow_headers=["*"])
 
@@ -58,6 +63,9 @@ def create_app(settings: AnnxSettings | None = None, database: Database | None =
     api.include_router(transactions_router)
     api.include_router(validation_router)
     api.include_router(review_router)
+    api.include_router(transmission_router)
+    api.include_router(ai_router)
+    api.include_router(audit_router)
     app.include_router(api)
 
     @app.get("/healthz", tags=["ops"])

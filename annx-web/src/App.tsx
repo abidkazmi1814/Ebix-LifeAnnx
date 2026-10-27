@@ -9,6 +9,8 @@ import { ShelfPage } from "./pages/shelf/ShelfPage";
 import { SuitabilityPage } from "./pages/suitability/SuitabilityPage";
 import { NotificationsPage, NotificationBell } from "./pages/review/Notifications";
 import { ReviewQueue } from "./pages/review/ReviewQueue";
+import { TransmissionPage } from "./pages/transmission/TransmissionPage";
+import { AuditPage } from "./pages/audit/AuditPage";
 import { NewTransaction } from "./pages/transactions/NewTransaction";
 import { StatusOfBusiness } from "./pages/transactions/StatusOfBusiness";
 import { Wizard } from "./pages/transactions/Wizard";
@@ -57,6 +59,8 @@ function Shell() {
           )}
           {canOpen("/review", can) && <Route path="/review" element={<ReviewQueue />} />}
           <Route path="/notifications" element={<NotificationsPage />} />
+          {canOpen("/audit", can) && <Route path="/audit" element={<AuditPage />} />}
+          {canOpen("/transmission", can) && <Route path="/transmission" element={<TransmissionPage />} />}
           {canOpen("/products", can) && <Route path="/products" element={<ProductsPage />} />}
           {canOpen("/shelf", can) && <Route path="/shelf" element={<ShelfPage />} />}
           {canOpen("/restrictions", can) && <Route path="/restrictions" element={<RestrictionsPage />} />}

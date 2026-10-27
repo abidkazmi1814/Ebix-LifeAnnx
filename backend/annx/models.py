@@ -4,6 +4,7 @@ They share the LifeAnnx declarative base so foreign keys to the reused core tabl
 The schema itself is created only by the Annx Alembic migrations, never by LifeAnnx's create_all.
 """
 
+from annx.ai.models import AIOutput  # noqa: F401
 from annx.organization.models import (  # noqa: F401
     BusinessUnit,
     PartnerProfile,
@@ -24,4 +25,5 @@ from annx.review.models import Notification, ReviewDecision  # noqa: F401
 from annx.shelf.models import ProductActivation, Restriction, ShelfSetting  # noqa: F401
 from annx.suitability.models import ConfigHistory, Question, QuestionGroup, ReviewStop  # noqa: F401
 from annx.transactions.models import Transaction, TxEvent, UserSetting  # noqa: F401
+from annx.transmission.models import InboundFile, OutboundFile, Reject  # noqa: F401
 from annx.validation.models import Attachment, Document, ValidationRun  # noqa: F401

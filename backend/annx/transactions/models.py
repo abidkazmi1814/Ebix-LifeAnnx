@@ -60,6 +60,12 @@ class Transaction(TenantScoped, Base):
     submitted_run_id: Mapped[str | None] = mapped_column(String(36), default=None)
     review_stop_id: Mapped[str | None] = mapped_column(String(36), default=None)
     returned_at: Mapped[datetime | None] = mapped_column(default=None)  # last decline: validate again before submit
+    # simulated transmission and carrier rejects (migration 0009, PD-07)
+    transmitted_at: Mapped[datetime | None] = mapped_column(default=None)
+    outbound_file_id: Mapped[str | None] = mapped_column(String(36), default=None)
+    rejected_at: Mapped[datetime | None] = mapped_column(default=None)
+    reject_code: Mapped[str | None] = mapped_column(String(20), default=None)
+    reject_reason: Mapped[str | None] = mapped_column(String(500), default=None)
 
 
 class TxEvent(TenantScoped, Base):

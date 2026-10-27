@@ -44,6 +44,8 @@ def _summaries(db: Session, p: AnnxPrincipal, txs: list[Transaction]) -> list[Tx
                       last_section=t.last_section, data_version=t.data_version, created_at=t.created_at,
                       updated_at=t.updated_at, submitted_at=t.submitted_at,
                       returned=t.status == "pending" and t.returned_at is not None,
+                      transmitted_at=t.transmitted_at, rejected_at=t.rejected_at, reject_code=t.reject_code,
+                      reject_reason=t.reject_reason,
                       actions=service.allowed_actions(p, t)) for t in txs]
 
 
@@ -63,11 +65,12 @@ def status_of_business(status: list[str] | None = Query(None), rep: str | None =
                        date_from: date | None = Query(None, alias="from"),
                        date_to: date | None = Query(None, alias="to"),
                        q: str | None = Query(None, max_length=100), sort: str = Query("updated"),
-                       order: str = Query("desc", pattern="^(asc|desc)$"), p: AnnxPrincipal = Depends(sob_user),
+                       order: str = Query("desc", pattern="^(asc|desc)$"), rejected: bool | None = Query(None),
+                       p: AnnxPrincipal = Depends(sob_user),
                        db: Session = Depends(get_db)) -> list[TxSummary]:
     """Status of Business (LA-SOB-01): the transactions in the user's scope, filtered and sorted."""
     txs = service.search(db, p, statuses=status, rep=rep, date_from=date_from, date_to=date_to, q=q, sort=sort,
-                         order=order)
+                         order=order, rejected=rejected)
     return _summaries(db, p, txs)
 
 

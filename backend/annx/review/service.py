@@ -188,7 +188,15 @@ def dashboard(db: Session, p: AnnxPrincipal, now: datetime | None = None) -> dic
 
         out["carrier_scheduled_products"] = [f"{x.carrier_product_code} ({x.environment})" for x in
                                              products.product_profiles(db, p.tenant_id, status="scheduled")]
-    out["recent_rejects"] = []  # PD-07: rejects arrive with simulated transmission (increment 8)
+    from annx.transmission import service as transmission
+
+    out["recent_rejects"] = [{"id": t.id, "confirmation_number": t.confirmation_number, "owner_name": t.owner_name,
+                              "reject_code": t.reject_code, "reject_reason": t.reject_reason,
+                              "rejected_at": t.rejected_at.isoformat()}
+                             for t in transmission.recent_rejects(db, p)]  # PD-07
+    if p.can("platform.operate"):
+        out["awaiting_transmission"] = len(list(db.scalars(select(Transaction.id).where(
+            Transaction.status == TxStatus.SUBMITTED))))
     out["unread_notifications"] = db.scalar(select(func.count()).select_from(Notification).where(
         Notification.tenant_id == p.tenant_id, Notification.recipient_id == p.user_id,
         Notification.read.is_(False))) or 0

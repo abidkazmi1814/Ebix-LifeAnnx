@@ -33,6 +33,12 @@ import type {
   TxSummary,
   TxAttachments,
   AppNotification,
+  AIOutput,
+  AuditEvent,
+  AuditQuery,
+  ChainCheck,
+  InboundFile,
+  OutboundFile,
   Dashboard,
   Decision,
   QueueItem,
@@ -164,7 +170,9 @@ export class AnnxClient {
 
   // transactions and Status of Business
   transactions = (f: SobQuery = {}) => {
-    const q = new URLSearchParams(query({ rep: f.rep, from: f.from, to: f.to, q: f.q, sort: f.sort, order: f.order }));
+    const q = new URLSearchParams(
+      query({ rep: f.rep, from: f.from, to: f.to, q: f.q, sort: f.sort, order: f.order, rejected: f.rejected ? "true" : undefined }),
+    );
     for (const s of f.status ?? []) q.append("status", s);
     return this.get<TxSummary[]>(`/transactions?${q.toString()}`);
   };
@@ -204,6 +212,28 @@ export class AnnxClient {
   readNotification = (id: string) => this.post<{ marked: number }>(`/notifications/${id}/read`);
   readAllNotifications = () => this.post<{ marked: number }>("/notifications/read-all");
   dashboard = () => this.get<Dashboard>("/dashboard");
+  runTransmission = () => this.post<{ run_id: string | null; files: OutboundFile[]; transmitted: number }>("/transmission/runs");
+  outboundFiles = () => this.get<OutboundFile[]>("/transmission/outbound");
+  outboundFile = (id: string) => this.get<OutboundFile>(`/transmission/outbound/${id}`);
+  sampleReject = (id: string) => this.get<Record<string, unknown>>(`/transmission/outbound/${id}/sample-reject`);
+  uploadRejects = (file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return this.request<InboundFile>("POST", "/transmission/inbound", form);
+  };
+  inboundFiles = () => this.get<InboundFile[]>("/transmission/inbound");
+  requestAI = (txId: string, task: "nigo-explanation" | "suitability-review") =>
+    this.post<AIOutput>(`/transactions/${txId}/ai/${task}`);
+  aiOutput = (id: string) => this.get<AIOutput>(`/ai-outputs/${id}`);
+  aiOutputs = (txId: string) => this.get<AIOutput[]>(`/transactions/${txId}/ai-outputs`);
+  disposeAI = (id: string, action: "accept" | "dismiss", reason = "") =>
+    this.post<AIOutput>(`/ai-outputs/${id}/actions`, { action, reason });
+  audit = (q: AuditQuery = {}) =>
+    this.get<{ total: number; events: AuditEvent[] }>(
+      `/audit?${query({ from: q.from, to: q.to, action: q.action, actor: q.actor, limit: String(q.limit ?? 100), offset: String(q.offset ?? 0) })}`,
+    );
+  verifyAudit = () => this.get<ChainCheck>("/audit/verify");
+  exportAudit = (q: AuditQuery = {}) => this.get<string>(`/audit/export?${query({ from: q.from, to: q.to, action: q.action })}`);
   putSetting = <T,>(key: string, value: T) => this.request<{ key: string; value: T }>("PUT", `/me/settings/${key}`, value);
 }
 

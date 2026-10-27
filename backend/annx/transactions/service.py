@@ -214,7 +214,8 @@ def questions(db: Session, tx: Transaction) -> tuple[list, suitability_engine.Re
 
 def search(db: Session, p: AnnxPrincipal, *, statuses: list[str] | None = None, rep: str | None = None,
            date_from: date | None = None, date_to: date | None = None, q: str | None = None,
-           sort: str = "updated", order: str = "desc", limit: int = 200) -> list[Transaction]:
+           sort: str = "updated", order: str = "desc", limit: int = 200,
+           rejected: bool | None = None) -> list[Transaction]:
     if sort not in SORTS:
         raise ValidationFailed(f"sort by one of {', '.join(SORTS)}")
     stmt = select(Transaction).where(Transaction.tenant_id == p.tenant_id)
@@ -224,6 +225,8 @@ def search(db: Session, p: AnnxPrincipal, *, statuses: list[str] | None = None, 
     stmt = stmt.where(Transaction.status.in_(statuses) if statuses else Transaction.status != TxStatus.DELETED)
     if rep:
         stmt = stmt.where(Transaction.rep_user_id == rep)
+    if rejected is not None:
+        stmt = stmt.where(Transaction.rejected_at.is_not(None) if rejected else Transaction.rejected_at.is_(None))
     if date_from:
         stmt = stmt.where(Transaction.created_at >= datetime.combine(date_from, time.min, tzinfo=UTC))
     if date_to:

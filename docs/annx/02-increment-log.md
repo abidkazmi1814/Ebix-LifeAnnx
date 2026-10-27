@@ -335,3 +335,128 @@ is not built (Q-05). Transmission is increment 8.
 | Lint | ruff clean |
 | Dev database | upgraded 0007 → 0008 in place; seed added the review case |
 | Browser (fresh tabs, no console errors) | rep: dashboard tiles and counts; Maria Delgado → Submit → "Submitted · AX-2026-000002 · awaiting transmission", Validate and Submit gone. Reviewer: bell shows 1 unread; queue shows Evelyn Park with the AutoFail and both group reasons; case read-only with the decision form; declined with a comment → Pending, decision logged. Rep: decline email with the comment in Notifications; case editable, "Not ready to submit: the case came back from review…" |
+
+## Increment 8 — Simulated transmission and rejects (2026-10-27)
+
+Specification coverage: LA-TRN-01 (approved or not-review-stopped applications transmitted by file), LA-TRN-04
+(reject files received; rejected business visible), LA-TRN-05 (transmission and file processing as batch work — run
+inside the request in the prototype); BR-TRN-01; INT-02, INT-04; PD-07, PD-10. Subsequent premiums (LA-TRN-02) and
+positions/valuations (LA-TRN-03) are Phase 2.
+
+- Migration **0009**: transmission and reject fields on `annx_transaction` (added without a table rebuild);
+  `annx_outbound_file`, `annx_inbound_file`, `annx_reject`.
+- **Transmission (PD-26):** "Run transmission" (platform operator, `platform.operate`) writes one synthetic
+  `annx.dtcc_application.v1` file per distributor and carrier to `<outbox_dir>/dtcc` (default
+  `backend/annx_outbox/dtcc`, git-ignored; new setting `ANNX_OUTBOX_DIR`) and keeps it with its SHA-256. Only
+  Submitted cases are sent; a case at review goes after approval. Each case becomes Transmitted, with the file on its
+  timeline. Owner data in the file is name, date of birth and the last four digits of the tax ID only.
+- **Rejects (PD-07):** the operator uploads an `annx.dtcc_reject.v1` file (or uses "Simulate a reject" on an
+  outbound file). A matched record flags the case "Rejected by carrier" with code and reason, keeps it Transmitted
+  and locked, adds it to the timeline, emails the rep, and shows it on the dashboard. Records that cannot be applied
+  (unknown case, wrong carrier, not transmitted, already rejected) are listed on the file; an unreadable file is kept
+  as Failed with the reason.
+- **Visibility:** the operator sees all files; a distributor with `report.run` or Status of Business sees its own
+  outbound files. Status of Business shows the reject flag and can filter to rejected cases; the case page shows a
+  reject banner; dashboards list recent rejects (in scope) and, for the operator, cases awaiting transmission.
+- **API:** `POST /transmission/runs`, `GET /transmission/outbound`, `GET /transmission/outbound/{id}`,
+  `GET /transmission/outbound/{id}/sample-reject`, `POST/GET /transmission/inbound`; `GET /transactions?rejected=`.
+- **No seed change:** run the transmission from the Transmission page to create files.
+- **Changed earlier test fixture:** the test settings now give each test its own outbox folder.
+- **Found and fixed while testing:** an unusable reject file was recorded with pydantic's generic first line
+  ("1 validation error…"); it now names the field and the problem (e.g. `records: List should have at least 1 item`).
+- **New provisional default:** PD-26 (added to the plan, §10).
+
+**Evidence:**
+
+| Check | Result |
+|---|---|
+| Annx backend tests | 188 passed (10 new: run writes the file to the local folder, content and minimal owner data, case Transmitted and locked, second run sends nothing; only Submitted cases sent, review case after approval; who may run and see files; reject flags the case, keeps it Transmitted, timeline, rep email, dashboard and filter; records that cannot be applied; 3 unusable files kept as Failed; upload permissions; audit chains of the firm and the platform) |
+| LifeAnnx backend tests | 159 passed (unchanged) |
+| annx-web | typecheck clean; 43 tests passed (4 new: Transmission navigation, import result with problems, reject banner, dashboard rejects); build OK |
+| Lint | ruff clean |
+| Dev database | upgraded 0008 → 0009 in place |
+| Browser (no console errors) | operator: dashboard "1 awaiting transmission"; Run transmission → "1 case(s) transmitted in 1 file(s)", file `DTCC-APP-SRS01-EAC01-…-01.json` listed and present in `backend/annx_outbox/dtcc` (git status confirms it is ignored); Simulate a reject → "processed, 1 reject(s) applied". Rep: dashboard tile and list "AX-2026-000002 Maria Delgado NIGO-14 …"; case banner "Rejected by carrier"; timeline transmitted → rejected_by_carrier; Status of Business filter "rejected by carrier only" lists Maria Delgado with the flag (the filter checkboxes were set from the page script because the pane was not drawing for clicks) |
+| Noted, not changed | Timeline entries by the platform operator show "System": the operator belongs to the platform partner, and names are looked up within the firm |
+
+## Increment 9 — AI assistance (2026-10-27)
+
+Specification coverage: LA-AI-01 (NIGO explanation), LA-AI-02 (suitability documentation review), LA-AI-06 (labelled;
+accept, or dismiss with a reason; logged), LA-AI-07 (background job, client polls), LA-AI-08 (minimum, masked data),
+LA-AI-09 (schema and cited codes checked; retry once, then rule-based text), LA-AI-10 (works with AI off), LA-AI-11
+(test set), LA-AI-12 (versioned prompts recorded on each output); US-06, US-09; BR-AI-01…09; AC-AI-01, -02, -06,
+-09. Profile explanation, restriction drafting and question mapping (LA-AI-03…05) are Phase 2.
+
+- Migration **0010**: `annx_ai_output` (task, status, output, label, provider, model, prompt version and hash, hash of
+  the masked input, attempts, errors, who asked, disposition with reason, who and when).
+- **Reused from LifeAnnx, read-only:** personal-data masking, the Claude provider class, the verdict-language
+  patterns. **Annx's own:** prompts and schemas (`nigo_explanation.v1`, `documentation_review.v1`), the gateway and
+  answer checks (the code pattern allows underscores, which Annx codes use), offline and off providers, the service.
+  No file under `backend/app` changed.
+- **NIGO explanation (US-06):** for the latest validation's errors and warnings — one item per result, in order,
+  with explanation, fix and owner, plus a draft client note with placeholders. The validation run is untouched
+  (BR-AI-05). Refused when there is nothing to explain.
+- **Documentation review (US-09):** for a case at the review stop, asked by a reviewer — quality rating, gaps from the
+  DOC-* checklist, questions for the rep; no suitable/unsuitable verdict (an answer containing one is rejected).
+- **Safety:** only the fields each task needs are sent; insurer names are replaced as whole phrases with
+  `[COMPANY]`, then people's names, dates, identifiers and emails are masked. An answer that is not valid JSON, misses
+  fields, mentions an unknown code, does not cover every result, or uses verdict language is retried once and then
+  replaced by rule-based text (labelled as such). With `ANNX_AI_PROVIDER=off` every request returns rule-based text
+  and the workflow (validate, submit) carries on.
+- **New settings:** `ANNX_AI_PROVIDER` (offline | off | anthropic), `ANNX_ANTHROPIC_API_KEY`, model, effort, timeout and
+  max tokens. No test or check in this increment called a real model.
+- **API:** `POST /transactions/{id}/ai/nigo-explanation`, `POST /transactions/{id}/ai/suitability-review` (both 202,
+  Queued), `GET /ai-outputs/{id}`, `GET /transactions/{id}/ai-outputs`, `POST /ai-outputs/{id}/actions`.
+- **Web:** on the case page, "Explain the validation results (AI)" for the rep while Pending and "Suitability
+  documentation review (AI)" for the reviewer while Under review: Ask AI, polling, the labelled answer with sources,
+  Accept / Dismiss with a reason, the recorded decision, earlier answers kept.
+- **Found and fixed while verifying:** (1) masking hid the word "annuity" in question text because the replaced
+  insurer's name ("Bayside Annuity (fictional)") was scrubbed word by word; insurer names are now replaced as whole
+  phrases, with a test. (2) The case timeline did not refresh after AI actions; it now does.
+- **New provisional default:** PD-27 (added to the plan, §10).
+
+**Evidence:**
+
+| Check | Result |
+|---|---|
+| Annx backend tests | 205 passed (17 new: explanation covers every result in order with owners, sources and a masked client note, validation unchanged; only minimum masked data sent; nothing to explain; test set of 6 broken or hostile answers → retry then rule-based text; valid model answer used after a provider error; AI off → rule-based text and submission still works; documentation review gaps, questions, no verdict, masking, stored with the case; review asked only by the reviewer and only at review; verdict answer rejected; accept / dismiss rules and timeline; permissions and scope; code pattern) |
+| LifeAnnx backend tests | 159 passed (unchanged) |
+| annx-web | typecheck clean; 46 tests passed (3 new: AI label, sources, accept/dismiss; rule-based label and recorded decision; review without verdict); build OK |
+| Lint | ruff clean |
+| Dev database | upgraded 0009 → 0010 in place |
+| Browser | rep, Henry Osei: Ask AI → "AI-generated" answer, 18 errors and 1 warning each with owner and fix; dismissed with a reason → recorded. Reviewer, Evelyn Park (resubmitted to review for this check): documentation review "Adequate", gaps DOC-AUTOFAIL and DOC-WARNING-ANSWERS, two questions, question text intact after the masking fix; accepted → recorded, timeline updated, the approve/decline/close form unchanged. Fresh tab: no console errors (an older tab showed hot-reload errors and proxy errors from the API restart) |
+
+## Increment 10 — Audit, end-to-end test, integration plan (2026-10-27)
+
+Specification coverage: LA-AUD-01…04; US-20; AC-AUD-02, -03; AC-TRN-01 (end to end). Deliverables: audit screens,
+Playwright end-to-end test, setup guide update, requirement status and test report, integration plan.
+
+- **Audit (no migration):** reuses the LifeAnnx hash-chained audit log read-only. New `GET /audit` (filters: period,
+  action prefix, person; paging; user names), `GET /audit/verify` (recomputes the chain and locates the first changed
+  or missing event), `GET /audit/export` (CSV for a period with user, time, payload, previous hash and hash; the
+  first line states the result of verifying the whole chain; the export is itself audited). No endpoint changes or
+  deletes events. Requires `audit.view`; each partner sees only its own chain.
+- **Web:** "Audit" (with `audit.view`): filters, events newest first with payload and hashes on click, Verify chain,
+  Export period (CSV).
+- **End-to-end test** (`e2e/annx.config.ts`, `e2e/annx-tests/workflow.spec.ts`): a rep chooses a product, validates
+  (fails), asks AI and accepts the explanation, completes every wizard section, attaches the client ID, validates
+  (passes, documents generated), submits (confirmation number); the platform operator runs the transmission; the rep
+  sees the case Transmitted with the full timeline. It starts its own API and web server on ports 8110 / 5290 with
+  a temporary `annx_e2e_*.db` and outbox folder, and stops them afterwards. The existing LifeAnnx e2e files were not
+  changed.
+- **Docs:** `01-local-setup.md` (new settings, end-to-end command, five-minute walkthrough), `03-integration-plan.md`
+  (proposal only — decisions I-1…I-5, seven gated steps, risks, rollback), `04-requirements-status.md` (every MVP
+  requirement with status and evidence; 87 MVP requirements: 75 Done, 8 Partly, 4 Not built).
+- **Found and fixed by the end-to-end test:** moving to another wizard section while a save was still in progress
+  sent the next save with an out-of-date version, which the server rightly refused as a conflict, so entries were
+  lost. Section buttons are now disabled while a save is in progress (and the test waits for each save).
+
+**Evidence:**
+
+| Check | Result |
+|---|---|
+| Annx backend tests | 212 passed (7 new: every kind of action exported with user and time; filters, order, paging, bad period; a changed event located; a removed event located; append-only and permissions; partner isolation; the export audits itself) |
+| LifeAnnx backend tests | 159 passed (unchanged) |
+| annx-web | typecheck clean; 49 tests passed (3 new: Audit navigation, chain intact, chain broken with location); build OK |
+| End-to-end | 1 passed, run twice (25 s); afterwards nothing listens on 8110 / 5290; the running servers (8000, 8100, 5273) untouched |
+| Lint | ruff clean |
+| Browser (no console errors) | auditor: Verify chain → "All 59 events verified"; events newest first with names; filter "annx.review" → the decline and the review-stop creation |

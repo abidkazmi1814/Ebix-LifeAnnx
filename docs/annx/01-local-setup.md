@@ -35,6 +35,9 @@ copy backend\annx\.env.example backend\.env.annx
 | `ANNX_ENV` | `dev` | `dev` or `test` only — there is no production mode |
 | `ANNX_DATABASE_URL` | `sqlite:///./annx_dev.db` | Must be an Annx development database: SQLite file named `annx_*.db`, or a local Postgres database `annx_dev` / `annx_test` |
 | `ANNX_CORS_ORIGINS` | `["http://localhost:5273", …]` | Only needed if the web app is served from another origin |
+| `ANNX_OUTBOX_DIR` | `./annx_outbox` | Simulated DTCC files are written to `<dir>/dtcc` (git-ignored); nothing is sent anywhere |
+| `ANNX_AI_PROVIDER` | `offline` | `offline` (deterministic, no network), `off` (rule-based text only) or `anthropic` |
+| `ANNX_ANTHROPIC_API_KEY` | empty | Only for `anthropic`; never put a key in a committed file |
 | `ANNX_API_URL` (web) | `http://127.0.0.1:8100` | Where the Vite dev server forwards `/api/annx` |
 
 Annx **refuses to start or migrate** against any other database (for example `lifeannx.db` or the LifeAnnx Postgres
@@ -105,6 +108,27 @@ npm run build
 ```
 
 Run the Annx backend tests on Postgres by setting `ANNX_TEST_DATABASE_URL` to a local `annx_test` database.
+
+End-to-end test of the primary workflow (product choice → validation with AI explanation → documents → submission →
+transmission). It starts its own throwaway API (port 8110, a temporary `annx_e2e_*.db`) and web server (port 5290), so
+the running apps and `annx_dev.db` are not touched:
+
+```bash
+cd e2e
+npx playwright test -c annx.config.ts
+```
+
+## 5a. A five-minute walkthrough
+
+| Who (demo user) | Where | Try |
+|---|---|---|
+| Jamie Ortiz — carrier analyst | Products | Bank Edition is Scheduled and shows its blocking distributor profile |
+| Taylor Brooks — product administrator | Shelf | Steady Rate 5 is off for Denver; Selection preview explains why |
+| Casey Nguyen — compliance | Restrictions, Suitability | Effective rule for EAC-FIA-10; Try out scoring |
+| Alex Rivera — sales rep | Status of Business | New application → wizard → Validate → Explain with AI → Submit |
+| Morgan Chen — reviewer | Review queue | Open the case, ask for the documentation review, approve or decline |
+| Quinn Harper — platform operator | Transmission | Run transmission; Simulate a reject |
+| Drew Patel — auditor | Audit | Verify chain; Export period (CSV) |
 
 ## 6. Troubleshooting
 

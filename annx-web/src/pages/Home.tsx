@@ -14,9 +14,9 @@ const INCREMENTS: [string, boolean][] = [
   ["5 · Application wizard and Status of Business", true],
   ["6 · Validation, documents and attachments", false],
   ["7 · Submission, review, notifications, dashboard", true],
-  ["8 · Simulated transmission and rejects", false],
-  ["9 · AI assistance", false],
-  ["10 · Audit, end-to-end test, integration plan", false],
+  ["8 · Simulated transmission and rejects", true],
+  ["9 · AI assistance", true],
+  ["10 · Audit, end-to-end test, integration plan", true],
 ];
 
 export function Home() {
@@ -132,6 +132,8 @@ export function DashboardView({ data }: { data: Dashboard }) {
   const tiles: { label: string; value: string | number; to?: string }[] = [];
   if (data.my_pending !== undefined) tiles.push({ label: "My pending applications", value: data.my_pending, to: "/transactions" });
   if (data.returned_to_me?.length) tiles.push({ label: "Declined at review, back with me", value: data.returned_to_me.length, to: "/transactions" });
+  if (data.awaiting_transmission !== undefined) tiles.push({ label: "Awaiting transmission", value: data.awaiting_transmission, to: "/transmission" });
+  if (data.recent_rejects.length) tiles.push({ label: "Rejected by carrier", value: data.recent_rejects.length, to: "/transactions" });
   if (data.review_queue) tiles.push({ label: "Waiting for review", value: data.review_queue.count, to: "/review" });
   if (data.products_awaiting_activation) tiles.push({ label: "Products available but switched off", value: data.products_awaiting_activation.length, to: "/shelf" });
   if (data.carrier_scheduled_products) tiles.push({ label: "Scheduled carrier products", value: data.carrier_scheduled_products.length, to: "/products" });
@@ -159,7 +161,21 @@ export function DashboardView({ data }: { data: Dashboard }) {
       {data.review_queue?.oldest_submitted_at && (
         <div className="small muted">Oldest case waiting since {formatDate(data.review_queue.oldest_submitted_at, true)}</div>
       )}
-      <div className="small muted">Carrier rejects appear here once simulated transmission is built (increment 8).</div>
+      {data.recent_rejects.length > 0 && (
+        <ul className="plain small" data-testid="rejects">
+          {data.recent_rejects.map((r) => (
+            <li key={r.id}>
+              <Badge tone="danger">rejected</Badge>{" "}
+              <Link to={`/transactions/${r.id}`}>
+                {r.confirmation_number} {r.owner_name}
+              </Link>{" "}
+              <span className="muted">
+                {r.reject_code}: {r.reject_reason}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

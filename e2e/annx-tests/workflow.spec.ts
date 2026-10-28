@@ -11,8 +11,9 @@ const PDF = Buffer.from(
 
 async function signIn(page: Page, key: string, name: string) {
   await page.goto("/");
+  await page.getByText("Developer sign-in (synthetic users)").click();
   await page.getByLabel("Demo user").selectOption(key);
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "Use developer key" }).click();
   await expect(page.getByTestId("whoami")).toContainText(name);
 }
 
@@ -114,7 +115,7 @@ test("a rep takes a new application from product choice to transmission", async 
   // 5. The platform operator runs the (simulated) transmission.
   const ops = await (await browser.newContext()).newPage();
   await signIn(ops, "annx_dev_operator", "Quinn Harper");
-  await ops.getByRole("link", { name: "Transmission" }).click();
+  await ops.getByRole("link", { name: "Transmission", exact: true }).click();
   await ops.getByTestId("run").click();
   await expect(ops.getByTestId("run-result")).toContainText("1 case(s) transmitted");
   await expect(ops.getByTestId("outbound")).toContainText("DTCC-APP-SRS01-EAC01");

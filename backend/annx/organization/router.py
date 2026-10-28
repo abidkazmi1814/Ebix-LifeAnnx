@@ -23,10 +23,12 @@ from app.core.deps import get_db
 from app.modules.identity import service as identity
 
 router = APIRouter(tags=["organization"])
+# `/me` is mounted on its own so the platform can gate the rest of Annx by business access (plan U1).
+me_router = APIRouter(tags=["organization"])
 admin = require_action(service.ADMIN_ACTION)
 
 
-@router.get("/me", response_model=MeOut)
+@me_router.get("/me", response_model=MeOut)
 def me(p: AnnxPrincipal = Depends(get_annx_principal), db: Session = Depends(get_db)) -> MeOut:
     names = service.unit_names(db, p.tenant_id)
     return MeOut(

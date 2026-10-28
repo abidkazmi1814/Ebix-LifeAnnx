@@ -89,3 +89,129 @@ tr.selected td { background: var(--info-bg); }
 .tile:hover { border-color: var(--primary); }
 .tile-value { font-size: 22px; font-weight: 700; }
 .who .btn .badge { margin-left: 4px; }
+
+/* Sign-in pages (Ebix LifeAnnx) — built on the LifeAnnx design tokens */
+.auth-page { min-height: 100vh; display: grid; grid-template-columns: minmax(320px, 44%) 1fr; background: var(--bg); }
+.auth-brand {
+  display: flex; flex-direction: column; justify-content: space-between; gap: 32px; padding: 40px 48px;
+  color: #fff; background: linear-gradient(160deg, #0b2a5b 0%, #123f86 55%, #1f5eff 100%);
+}
+.auth-brand-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.brand-logo { height: 44px; width: auto; background: #fff; border-radius: 6px; padding: 6px 10px; }
+.brand-logo-sm { height: 22px; width: auto; vertical-align: middle; margin-right: 6px; }
+.auth-product { font-size: 26px; font-weight: 700; letter-spacing: 0.01em; }
+.auth-brand-body h2 { font-size: 28px; line-height: 1.25; margin: 0 0 10px; color: #fff; }
+.auth-brand-body p { margin: 0 0 18px; color: rgba(255, 255, 255, 0.85); max-width: 420px; }
+.auth-brand-body ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.auth-brand-body li { padding-left: 22px; position: relative; color: rgba(255, 255, 255, 0.92); }
+.auth-brand-body li::before { content: "✓"; position: absolute; left: 0; color: #9fc0ff; font-weight: 700; }
+.auth-brand-foot { font-size: 12px; color: rgba(255, 255, 255, 0.7); }
+.auth-main { display: grid; place-items: center; padding: 32px 16px; }
+.auth-card {
+  width: 100%; max-width: 420px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 32px; box-shadow: 0 8px 30px rgba(16, 24, 40, 0.08);
+}
+.auth-card h1 { margin: 0 0 4px; font-size: 24px; }
+.auth-card > p.muted { margin-top: 0; }
+.auth-card .banner { margin: 12px 0; }
+.auth-section { margin: 20px 0 8px; }
+.auth-section-title { font-size: 13px; font-weight: 600; color: var(--muted); margin: 0 0 8px; text-transform: uppercase; letter-spacing: 0.04em; }
+.auth-sso { width: 100%; justify-content: center; font-weight: 600; border: 1px solid var(--primary); color: var(--primary); background: transparent; padding: 10px; }
+.auth-sso:hover:not(:disabled) { background: var(--info-bg); }
+.auth-sso:disabled { border-color: var(--border); color: var(--muted); cursor: not-allowed; }
+.auth-divider { display: flex; align-items: center; gap: 10px; margin: 18px 0; color: var(--muted); font-size: 12px; }
+.auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.auth-form { display: flex; flex-direction: column; gap: 6px; }
+.auth-form label { font-weight: 600; font-size: 14px; }
+.auth-form label.check { font-weight: 400; display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.auth-form input[aria-invalid="true"] { border-color: var(--danger); }
+.field-error { color: var(--danger); font-size: 13px; }
+.password-field { position: relative; display: flex; }
+.password-field input { flex: 1; padding-right: 64px; }
+.password-toggle {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%); font: inherit; font-size: 13px;
+  background: none; border: none; color: var(--primary); cursor: pointer; padding: 4px 6px;
+}
+.auth-submit { width: 100%; justify-content: center; margin-top: 10px; padding: 10px; font-weight: 600; }
+.spinner {
+  display: inline-block; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent;
+  border-radius: 50%; animation: auth-spin 0.8s linear infinite; vertical-align: -2px;
+}
+@keyframes auth-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
+.auth-dev { margin-top: 22px; border-top: 1px dashed var(--border); padding-top: 12px; }
+.auth-dev summary { cursor: pointer; font-size: 13px; color: var(--muted); }
+.auth-dev form { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.pw-checks { list-style: none; padding: 0; margin: 4px 0; font-size: 13px; color: var(--muted); }
+.pw-checks li.ok { color: var(--success); }
+@media (max-width: 860px) {
+  .auth-page { grid-template-columns: 1fr; }
+  .auth-brand { padding: 20px 16px; gap: 10px; }
+  .auth-brand-body, .auth-brand-foot { display: none; }
+  .auth-card { padding: 24px 18px; box-shadow: none; }
+}
+
+/* Unified platform (plan U2): business selection and the header business switcher. */
+.business-selection h1 {
+  margin-bottom: 4px;
+}
+.business-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+.business-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--text);
+  text-decoration: none;
+  border-top: 4px solid var(--primary);
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+.business-card:hover,
+.business-card:focus-visible {
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+  transform: translateY(-1px);
+  text-decoration: none;
+}
+.business-card-name {
+  font-size: 20px;
+  font-weight: 700;
+}
+.business-card-product {
+  font-weight: 600;
+  color: var(--primary);
+}
+.business-card .btn {
+  align-self: flex-start;
+  margin-top: 8px;
+}
+.topbar nav.business-switcher {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  flex: 0 0 auto;
+}
+.topbar nav.business-switcher a {
+  padding: 4px 10px;
+  font-size: 13px;
+}
+.business-current {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.business-card-counts {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.business-card-counts strong {
+  font-size: 18px;
+}
+.business-card-overview {
+  border-top-color: var(--muted);
+}

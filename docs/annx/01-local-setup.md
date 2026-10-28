@@ -95,6 +95,55 @@ Sign in by choosing a synthetic user, for example **Alex Rivera — Sales rep** 
 
 Stop each app with `Ctrl+C`.
 
+## 4a. Sign-in accounts (Ebix LifeAnnx)
+
+The sign-in page offers **email and password** and a separate **Sign in with SSO** button. The synthetic demo users
+stay available under *Developer sign-in (synthetic users)* in development.
+
+Give a person a sign-in account (the password is read from `ANNX_INITIAL_PASSWORD` or asked for without echo; it is
+never a command-line argument, never printed, and stored only as a scrypt hash):
+
+```bash
+.venv\Scripts\python.exe -m annx auth provision --email name@ebix.com --name "Full Name" --partner SRS01 --home BOS --roles "Sales rep" --password --sso
+```
+
+Other commands: `auth reset-link --email …` (prints a one-time 24-hour reset link; development only),
+`auth unlock --email …` (after 5 failed attempts the account locks for 15 minutes).
+
+Sessions end after 20 idle minutes or 8 hours, at sign-out, or when the password changes. Passwords must have at least
+8 characters with upper- and lower-case letters, a number and a special character, and differ from the last six.
+
+**SSO** needs the corporate identity provider (OpenID Connect): set `ANNX_SSO_ISSUER`, `ANNX_SSO_CLIENT_ID`,
+`ANNX_SSO_CLIENT_SECRET` (and optionally `ANNX_SSO_PROVIDER_NAME`) in `backend/.env.annx`, and register the redirect URI
+`http://localhost:5273/api/annx/v1/auth/sso/callback` with the provider. Until then the SSO button is shown but
+disabled with an explanation. Only accounts provisioned with `--sso` can sign in this way.
+
+**Logo:** put the official file in `annx-web/public/brand/` as `ebix-logo.svg` (or `ebix-logo.png`). Without it the
+sign-in page shows the product name only.
+
+**Businesses (unified platform).** One sign-in can open two businesses: **life** (LifeAnnx, the existing
+life-insurance case modules, served at `/api/v1`) and **annuity** (Annx, at `/api/annx/v1`). The server refuses every
+API of a business the user has no access to. Accounts provisioned in Annx get annuity; give or take away access with:
+
+```bash
+.venv\Scripts\python.exe -m annx auth grant --email name@ebix.com --business life,annuity
+```
+
+(`--revoke` takes access away; `--tenant NAME` when the email exists in more than one organization.) The seed gives
+the Annx demo users annuity only and the LifeAnnx demo users (`lax_dev_*` keys) life only, and loads the LifeAnnx life
+sample cases into Summit Ridge Securities as well. `GET /api/annx/v1/platform/me` lists the signed-in user's
+businesses.
+
+In the web app (http://localhost:5273) a user with both businesses lands on **Select Your Business**
+(`/admin/business-selection`); Life Insurance opens the LifeAnnx pages at `/admin/lifeannx`, Annuity opens Annx at
+`/admin/annx`, and the switcher in the header moves between them without signing in again. A user with one business
+goes straight to it. Try a life-only user with the developer key `lax_dev_summit_cm` (Developer sign-in → key).
+
+Dashboards: `/admin/lifeannx` is the **Life Insurance dashboard** (life cases only; LifeAnnx's annuity cases are listed
+apart as legacy), `/admin/annx` is the **Annuity dashboard** (Annx Home), and `/admin/executive-overview` is the
+**Executive Overview** (headline counts per business, linked from the selection page and the header). Each figure
+follows the visibility of its own business, so an advisor counts only their own cases.
+
 ## 5. Tests
 
 ```bash

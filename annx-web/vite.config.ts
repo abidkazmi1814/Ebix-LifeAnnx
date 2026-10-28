@@ -17,7 +17,8 @@ export default defineConfig({
   server: {
     port: 5273,
     strictPort: true,
-    proxy: { "/api/annx": apiTarget, "/healthz": apiTarget },
+    // /api/v1 is the LifeAnnx life-insurance API, served by the same Annx app since plan U1.
+    proxy: { "/api/annx": apiTarget, "/api/v1": apiTarget, "/healthz": apiTarget },
     fs: { allow: [__dirname, lifeannxSrc] },
   },
   test: {

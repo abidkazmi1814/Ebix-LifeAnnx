@@ -31,6 +31,19 @@ class AnnxSettings(BaseSettings):
     ai_effort: str = "medium"
     ai_timeout_seconds: int = 120
     ai_max_tokens: int = 16000
+    # Sign-in (LA-ACC-01…05). Sessions end after 20 idle minutes (SPEC distributor baseline) or 8 hours.
+    web_url: str = "http://localhost:5273"  # where the sign-in, reset and SSO pages are served
+    session_idle_minutes: int = 20
+    session_max_hours: int = 8
+    login_max_failures: int = 5
+    login_lock_minutes: int = 15
+    # Corporate SSO (OpenID Connect, authorization code + PKCE). Empty issuer = SSO not configured.
+    # The client secret belongs in .env.annx or the environment, never in code or git.
+    sso_issuer: str = ""
+    sso_client_id: str = ""
+    sso_client_secret: str = ""
+    sso_provider_name: str = "Corporate SSO"
+    sso_scopes: str = "openid email profile"
 
 
 @lru_cache

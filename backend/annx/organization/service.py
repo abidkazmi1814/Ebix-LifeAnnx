@@ -10,6 +10,8 @@ from sqlalchemy.orm import Session
 from annx.identity import AnnxPrincipal
 from annx.organization.catalog import ACTION_BY_CODE
 from annx.organization.models import BusinessUnit, Role, RoleAction, UserProfile, UserRole
+from annx.platform import access as business_access
+from annx.platform.access import Business
 from app.core.db import get_scoped
 from app.core.errors import ConflictError, NotFoundError, ValidationFailed
 from app.modules.audit import service as audit
@@ -230,6 +232,7 @@ def create_user(db: Session, p: AnnxPrincipal, name: str, email: str, persona: s
     key = identity.issue_api_key(db, user, label="annx-dev")
     _audit(db, p, "annx.user.created", "user", user.id,
            {"email": user.email, "persona": persona, "home_unit_id": home_unit_id})
+    business_access.grant(db, p.tenant_id, user.id, Business.ANNUITY, granted_by=p.user_id)  # users made in Annx
     return user, key
 
 

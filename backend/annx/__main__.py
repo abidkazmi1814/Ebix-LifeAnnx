@@ -5,6 +5,7 @@
     python -m annx db current                show the applied revision
     python -m annx db seed                   load synthetic seed data (idempotent)
     python -m annx db reset                  downgrade to base, upgrade to head, seed
+    python -m annx auth provision|reset-link|unlock …   sign-in accounts (see `python -m annx auth -h`)
 
 Every command refuses databases that are not Annx development/test databases.
 """
@@ -33,6 +34,10 @@ def _seed(url: str) -> None:
 
 
 def main(argv: list[str]) -> int:
+    if argv[:1] == ["auth"]:
+        from annx.auth.cli import main as auth_main
+
+        return auth_main(argv[1:])
     if len(argv) < 2 or argv[0] != "db":
         print(USAGE)
         return 2

@@ -460,3 +460,145 @@ Playwright end-to-end test, setup guide update, requirement status and test repo
 | End-to-end | 1 passed, run twice (25 s); afterwards nothing listens on 8110 / 5290; the running servers (8000, 8100, 5273) untouched |
 | Lint | ruff clean |
 | Browser (no console errors) | auditor: Verify chain → "All 59 events verified"; events newest first with names; filter "annx.review" → the decline and the review-stop creation |
+
+## Unified platform U1 — One sign-in, two businesses: backend and database (2026-10-28)
+
+Request: "Ebix LifeAnnx — Unified Life Insurance and Annuity Platform". Decisions D-1…D-4 approved with the
+recommended answers. U1 covers the server side only; the selection page and switcher (U2), dashboards and Executive
+Overview (U3) and the acceptance check (U4) follow.
+
+- **One app, one database, one sign-in:** the Annx app now also serves the existing LifeAnnx life-insurance modules
+  (identity, cases, rules, review, AI, integrations, audit) unchanged at `/api/v1`, next to Annx at `/api/annx/v1`,
+  on the same database and the same sign-in (no second authentication system). LifeAnnx's own code, database and
+  server are unchanged.
+- **Migrations:** `0012` creates the LifeAnnx domain tables from LifeAnnx's own models; `0013` adds
+  `annx_business_access` (user, business: life / annuity) and gives annuity access to every existing Annx user.
+- **Business access enforced on the server:** every Annx API except sign-in and "who am I" requires annuity access;
+  every LifeAnnx API requires life access (403 otherwise). Inside each business its own permissions still apply.
+  Grants and revocations are audited. New `GET /api/annx/v1/platform/me` (name, organization, businesses).
+- **Grants (D-3):** users created in Annx (admin screen or `auth provision`) get annuity. New command
+  `python -m annx auth grant --email … --business life,annuity [--revoke] [--tenant …]`.
+- **Seed (D-1, D-2):** LifeAnnx's own seed runs in the unified database (its demo users get life only); its life sample
+  cases LA-1042 and LA-1055 (not the annuity case AN-2088) are also seeded into Summit Ridge Securities with the
+  matching advisor, plus the NIGO rule set created and approved by two firm administrators.
+- **Changed existing tests:** two foundation tests asserted the old separation (LifeAnnx keys absent → 401;
+  `/api/v1` not mounted → 404); they now assert refusal by business access (403).
+- **Fixed in the uncommitted sign-in code:** `auth reset-link` and `auth unlock` failed because the provision check
+  read an option those commands do not have.
+- **Note:** each Annx test now also seeds the LifeAnnx data, so the suite takes about 17 minutes (was much shorter).
+
+**Evidence:**
+
+| Check | Result |
+|---|---|
+| Annx backend tests | 247 passed (11 new: seeded businesses; platform/me; annuity-only refused life; life-only refused annuity; revoke effective at once and audited; Annx-created users get annuity; one session opens both and sees only the firm's life cases; life cases seeded into the firm; life readiness check and AI job in the unified app; LifeAnnx demo users and tenant isolation unchanged; CLI grant/revoke) |
+| LifeAnnx backend tests | 159 passed (unchanged) |
+| Lint | ruff clean |
+| Dev database | backed up to `annx_dev.before-u1.db`; upgraded 0011 → 0013; seed re-run (idempotent); abid.kazmi@ebix.com granted life and annuity |
+| Running API (8100, restarted) | annuity-only key: annuity 200, life 403; life-only key: life 200, annuity 403; abid session: platform/me lists life and annuity, annuity 200, life cases LA-1042 and LA-1055, logout 204 then 401. LifeAnnx server on 8000 untouched |
+| annx-web | not changed in U1; not re-run |
+
+## Unified platform U2 — Business selection, switcher, hosted LifeAnnx pages, guards (2026-10-28)
+
+Web only (annx-web); no backend or database change. LifeAnnx's own web app and files are unchanged.
+
+- **Sign-in identity:** after sign-in the web app asks `GET /platform/me` (name, organization, businesses) and asks
+  the Annx profile (`/me`) only when the user has the annuity business, so users with life only can sign in too.
+- **Routes:** `/` sends a user with two businesses to `/admin/business-selection`, a user with one straight to it
+  (`/admin/lifeannx` or `/admin/annx`), and a user with none to `/admin/no-access`. The Annx pages keep their paths
+  (`/transactions`, `/review`, …); their Home moved from `/` to `/admin/annx`.
+- **Business selection:** "Welcome to Ebix LifeAnnx" — "Select Your Business", one card per business the user has
+  (Life Insurance — LifeAnnx, Annuity — Annx). Executive Overview comes with U3.
+- **Header switcher:** All · Life Insurance · Annuity for users with both; one click switches, same session, no new
+  sign-in. The menu next to it is the menu of the business being worked in (Annx menu by Annx actions; LifeAnnx
+  menu by LifeAnnx permissions, as in LifeAnnx's own header). Users with one business see its name only.
+- **Hosted LifeAnnx pages:** cases, case detail, best-interest reviews, rules, audit and integrations from
+  `frontend/src`, imported read-only and used unchanged under `/admin/lifeannx/…`. They get the platform session
+  through LifeAnnx's own session provider; their links to `/cases/…` and `/reviews/…` open inside the life business.
+  The dev server now also forwards `/api/v1` to the Annx API.
+- **Guards:** a page of a business the user does not have shows "No access to …" instead of the page, and its API
+  is never called (the server refuses it as well, U1). Sign-out clears the session for both businesses.
+- **Changed existing tests:** two sign-in tests answer the new `/platform/me` call. (The navigation tests needed no
+  change: they do not check the Home address.)
+- **Found while testing:** an intermittent unhandled error came from the new test's own stub (it answered a case
+  detail with an empty list); the stub now answers "not found". After a header change, a user with one business
+  saw the other business's name on its "No access" page; it now names their own business.
+- **Not yet (U3):** dashboards per business (life cases only; LifeAnnx annuity cases labelled legacy, D-1) and the
+  Executive Overview (D-4). LifeAnnx pages do not send an expired session back to the sign-in page by themselves
+  (their own client has no such hook); signing out and in again fixes it.
+
+**Evidence:**
+
+| Check | Result |
+|---|---|
+| annx-web | typecheck clean; 63 tests passed (8 new: selection with both cards; open each business and switch without signing in; life-only user lands in Life and is refused Annuity without the Annx profile being asked; annuity-only user refused Life without any life API call; LifeAnnx links stay inside Life; sign-out clears both; landing rules; business of a page); passed in 6 repeated runs; build OK |
+| LifeAnnx web tests | 18 passed (unchanged) |
+| End-to-end | 3 passed (sign-in, sign-out, password and SSO pages; rep workflow to transmission); test servers stopped afterwards |
+| Backend | not changed in U2 (U1: Annx 247, LifeAnnx 159 passed) |
+| Browser (fresh tab, no console errors) | abid (both): `/` → Select Your Business with both cards → Life Insurance: LA-1042, LA-1055; case LA-1042 opened inside Life; menu Cases, Best-interest reviews, Rules, Audit, Integrations → switcher Annuity: Annx Home and dashboard, Status of Business, without signing in again. `lax_dev_summit_cm` (life only): lands on Life cases; `/transactions` → "No access to Annuity". The verification session was ended afterwards |
+
+## Unified platform U3 — Business dashboards and Executive Overview (2026-10-28)
+
+- **Backend (read-only, no migration):** `GET /api/annx/v1/platform/life-dashboard` (life access and LifeAnnx
+  `case:read`) and `GET /api/annx/v1/platform/overview` (any signed-in user; one section per business the user has,
+  null otherwise). Every figure reuses its business's own visibility: LifeAnnx's case list for life (an advisor
+  counts only their own cases) and Annx's search, review queue and reject list for annuity. Unlike the Annx
+  dashboard, the overview creates no review-reminder notifications.
+- **Life Insurance dashboard** (`/admin/lifeannx`, D-1): life cases only — tiles (life cases, open and overdue
+  requirements, cases with overdue requirements, open tasks), counts by status, "Needs attention" (overdue) and
+  "Recently updated" tables linking into the LifeAnnx case pages, and LifeAnnx's annuity cases listed apart and
+  labelled **legacy**, not counted. "Dashboard" is the first item of the life menu; Cases and the other LifeAnnx
+  pages are unchanged.
+- **Annuity dashboard** (`/admin/annx`): the existing Annx Home, unchanged.
+- **Executive Overview** (`/admin/executive-overview`, D-4): counts only, side by side per business, each with
+  "Open dashboard". Linked from the selection page (card) and the header switcher ("Overview") for users with both
+  businesses.
+- **Selection cards** now show two real counts each and "Open … Dashboard" buttons, as in the approved plan.
+- **Changed existing tests:** the U2 web tests now expect Life to open on its dashboard instead of the case list.
+- **Found, not fixed (pre-existing, needs your decision):** the end-to-end workflow failed 2 of 3 runs while the
+  backend suite was loading the machine, and passed 3 of 3 when idle. Cause: the Annx attachments panel loads
+  through LifeAnnx's shared `useLoad`, which does not discard an out-of-date response; a refresh started by the
+  previous save can arrive after the upload's answer and show the requirement as "missing" again (the file is stored;
+  a reload shows it). Code unchanged since the last commit; not caused by U1–U3.
+
+**Evidence:**
+
+| Check | Result |
+|---|---|
+| Annx backend tests | 251 passed (4 new: life dashboard counts life only and lists AN-2088 as legacy; advisor sees only own cases, annuity-only user refused; overview has a section per business; overview counts match the Annx dashboard and add no notifications) |
+| LifeAnnx backend tests | 159 passed (unchanged) |
+| annx-web | typecheck clean; 67 tests passed (4 new: card counts and Executive Overview card; life dashboard figures and legacy label; overview counts only; one-business overview); 3 repeated runs; build OK |
+| LifeAnnx web tests | 18 passed (unchanged) |
+| End-to-end | 3 passed in 3 runs on an idle machine; 2 of 3 runs failed under load (attachments race above) |
+| Lint | ruff clean |
+| Browser (fresh tab, no console errors) | abid: selection cards "2 Life cases · 2 Overdue requirements" and "7 Annuity applications · 1 Waiting for review", Executive Overview card → Life dashboard (2 life cases, LA-1042/LA-1055 linked into the case pages) → Executive Overview (Life 2 · 2 · 0 · 0 legacy; Annuity 7 · 1 · 1, pending 5 · under review 1 · transmitted 1). `lax_dev_summit_cm`: life dashboard with AN-2088 under "Legacy annuity cases". The verification session was ended afterwards |
+
+## Unified platform U4 — Acceptance verification, attachments fix (2026-10-28)
+
+Report: [`05-unified-platform-acceptance.md`](05-unified-platform-acceptance.md) — every acceptance criterion with
+the evidence that was actually executed.
+
+- **Attachments fix (approved):** the Annx attachments panel keeps the newest answer — an out-of-date refresh after
+  a save no longer shows an uploaded requirement as missing. LifeAnnx's shared `useLoad` is unchanged. New web test
+  `attachments.test.tsx` reproduces the order of events (fails on the old code, passes now).
+- **New end-to-end test** `e2e/annx-tests/platform.spec.ts`: an administrator signs in with a password, sees both
+  businesses, opens Life (dashboard, case, readiness check) and Annuity, switches and opens the Executive Overview on
+  one session; life-only and annuity-only users are refused the other business in the browser and through the API.
+  The e2e set-up provisions a QA administrator with both businesses in its throwaway database.
+- **New backend tests** `test_acceptance.py` (AC-8, AC-9): no life-business imports in Annx business modules; life
+  rule changes leave Annx validation identical; life findings only from life rules; migrations 0012/0013 leave every
+  existing row unchanged and are reversible; audit chains intact after both businesses are used; LifeAnnx
+  integrations work in the unified app.
+- **Dev database check (read-only):** 483 of 485 rows from before U1 identical, the 2 others are sign-in bookkeeping;
+  all 6 audit chains verify.
+- **Not fixed (needs a decision):** `workflow.spec.ts` operator locator `{ name: "Transmission" }` also matches the
+  dashboard tile "Awaiting transmission"; proposed `exact: true`.
+- A session for your account could not be created for the browser walkthrough this time (the permission check
+  refused it); the walkthrough used developer keys, and the e2e test covers the administrator's password sign-in.
+
+**Evidence:** Annx backend 257 passed · LifeAnnx backend 159 passed · annx-web 69 passed, typecheck and build OK ·
+LifeAnnx web 18 passed · Annx e2e 5 passed in 3 runs under load · LifeAnnx e2e 1 passed · ruff clean · browser
+(annuity-only reviewer: Annx dashboard, Life refused, overview Annuity only; no console errors).
+
+**Follow-up (approved):** the `workflow.spec.ts` operator locator now uses `{ name: "Transmission", exact: true }`.
+Annx end-to-end set afterwards: 5 passed in each of 5 runs while the Annx backend suite loaded the machine.

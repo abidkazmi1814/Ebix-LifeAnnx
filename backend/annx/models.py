@@ -5,6 +5,7 @@ The schema itself is created only by the Annx Alembic migrations, never by LifeA
 """
 
 from annx.ai.models import AIOutput  # noqa: F401
+from annx.auth.models import LoginSession, PasswordHistory, PasswordReset, SsoRequest, UserAuth  # noqa: F401
 from annx.organization.models import (  # noqa: F401
     BusinessUnit,
     PartnerProfile,
@@ -14,6 +15,7 @@ from annx.organization.models import (  # noqa: F401
     UserProfile,
     UserRole,
 )
+from annx.platform.access import BusinessAccess  # noqa: F401
 from annx.products.models import (  # noqa: F401
     DistributorProfile,
     ProductProfile,

@@ -128,8 +128,8 @@ def test_healthz_reports_dev_database_and_revision(client):
 def test_me_requires_a_valid_key(client):
     assert client.get("/api/annx/v1/me").status_code == 401
     assert client.get("/api/annx/v1/me", headers={"Authorization": "Bearer nope"}).status_code == 401
-    # LifeAnnx keys do not exist in the Annx database.
-    assert client.get("/api/annx/v1/me", headers={"Authorization": "Bearer lax_dev_summit_cm"}).status_code == 401
+    # LifeAnnx demo users share the unified database (plan U1) but are not users of an Annx partner.
+    assert client.get("/api/annx/v1/me", headers={"Authorization": "Bearer lax_dev_summit_cm"}).status_code == 403
 
 
 @pytest.mark.parametrize(
@@ -142,5 +142,6 @@ def test_me_returns_partner(client, persona, code, ptype):
     assert body["partner_code"] == code and body["partner_type"] == ptype
 
 
-def test_lifeannx_api_is_not_mounted(client):
-    assert client.get("/api/v1/me", headers=auth("rep")).status_code == 404
+def test_lifeannx_api_requires_life_access(client):
+    # Mounted since plan U1, but only for users with the life business (Annx demo users have annuity only).
+    assert client.get("/api/v1/me", headers=auth("rep")).status_code == 403

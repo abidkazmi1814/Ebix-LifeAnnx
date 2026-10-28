@@ -16,6 +16,9 @@ from annx.identity import AnnxPrincipal, load_principal
 from annx.organization import service as org
 from annx.organization.catalog import ROLE_TEMPLATES
 from annx.organization.models import BusinessUnit, PartnerProfile, PartnerType, Role, UserProfile, UserRole
+from annx.platform import access
+from annx.platform.access import Business
+from annx.platform.seed import seed_platform
 from annx.products import service as products
 from annx.products.models import ProfileMessage
 from annx.products.validation import US_STATES
@@ -140,6 +143,7 @@ def seed_all(db: Session) -> SeedResult:
     _seed_transactions(db, result)
     _seed_validation(db, result)
     _seed_review(db, result)
+    seed_platform(db, result.users, result.tenants["annx-summit"].id)  # LifeAnnx life business (plan U1)
     return result
 
 
@@ -374,6 +378,7 @@ def _seed_partners(db: Session) -> SeedResult:
                 identity.issue_api_key(db, user, token=u.key, label="annx-dev")
                 result.created = True
             result.users[u.key] = user
+            access.grant(db, tenant.id, user.id, Business.ANNUITY, audit_it=False)  # Annx demo users: annuity only
             _seed_user_org(db, tenant.id, user, u, units, roles, result)
     return result
 

@@ -2,6 +2,9 @@ import { ApiError } from "@lifeannx/api/client";
 import type {
   ActionInfo,
   AnnxMe,
+  LifeDashboard,
+  PlatformMe,
+  PlatformOverview,
   BusinessUnit,
   ConfigChange,
   Activation,
@@ -60,6 +63,8 @@ export class AnnxClient {
     private readonly token: string,
     private readonly fetchImpl: Fetch = (...args) => fetch(...args),
     private readonly base = ANNX_API_BASE,
+    /** Called when the server says the session or key is no longer valid (expired, signed out elsewhere). */
+    private readonly onUnauthorized?: () => void,
   ) {}
 
   request<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -75,6 +80,7 @@ export class AnnxClient {
       payload = JSON.stringify(body);
     }
     const res = await this.fetchImpl(`${this.base}${path}`, { method, headers, body: payload });
+    if (res.status === 401) this.onUnauthorized?.();
     if (!res.ok) throw await toError(res);
     if (res.status === 204) return undefined as T;
     const type = res.headers.get("content-type") ?? "";
@@ -86,6 +92,9 @@ export class AnnxClient {
 
   // identity
   me = () => this.get<AnnxMe>("/me");
+  platformMe = () => this.get<PlatformMe>("/platform/me");
+  lifeDashboard = () => this.get<LifeDashboard>("/platform/life-dashboard");
+  platformOverview = () => this.get<PlatformOverview>("/platform/overview");
 
   // organization
   actions = () => this.get<ActionInfo[]>("/actions");
@@ -264,6 +273,47 @@ export function query(params: Record<string, string | undefined | null>): string
   for (const [k, v] of Object.entries(params)) if (v) q.set(k, v);
   return q.toString();
 }
+
+// ---------------------------------------------------------------------------- sign-in (no token yet)
+
+export interface AuthConfig {
+  password: boolean;
+  sso: boolean;
+  sso_provider_name: string;
+  idle_minutes: number;
+  developer_keys: boolean;
+}
+
+export interface NewSession {
+  token: string;
+  expires_at: string;
+  idle_minutes: number;
+  method: "password" | "sso";
+}
+
+async function publicCall<T>(method: string, path: string, body?: unknown, fetchImpl: Fetch = (...a) => fetch(...a)): Promise<T> {
+  const res = await fetchImpl(`${ANNX_API_BASE}${path}`, {
+    method,
+    headers: { Accept: "application/json", ...(body !== undefined ? { "Content-Type": "application/json" } : {}) },
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  if (!res.ok) throw await toError(res);
+  return (res.status === 204 ? undefined : res.json()) as Promise<T>;
+}
+
+export const authApi = {
+  config: () => publicCall<AuthConfig>("GET", "/auth/config"),
+  login: (email: string, password: string) => publicCall<NewSession>("POST", "/auth/login", { email, password }),
+  forgot: (email: string) => publicCall<{ message: string }>("POST", "/auth/password/forgot", { email }),
+  reset: (token: string, newPassword: string) =>
+    publicCall<void>("POST", "/auth/password/reset", { token, new_password: newPassword }),
+  logout: (token: string) =>
+    fetch(`${ANNX_API_BASE}/auth/logout`, { method: "POST", headers: { Authorization: `Bearer ${token}` }, keepalive: true })
+      .then(() => undefined)
+      .catch(() => undefined), // the browser forgets the token either way
+  /** Full-page navigation: the server sends the browser on to the identity provider. */
+  ssoStartUrl: `${ANNX_API_BASE}/auth/sso/start`,
+};
 
 export async function fetchHealth(fetchImpl: Fetch = (...args) => fetch(...args)): Promise<Health> {
   const res = await fetchImpl("/healthz");

@@ -7,6 +7,67 @@ export interface Grant {
   business_unit_id: string | null; // null = all business units
 }
 
+/** The two businesses of the unified Ebix LifeAnnx platform. */
+export type BusinessId = "life" | "annuity";
+
+/** GET /platform/me: who is signed in and which businesses they may open (any user of the platform). */
+export interface PlatformMe {
+  user_id: string;
+  name: string;
+  email: string;
+  tenant_name: string;
+  lifeannx_role: string;
+  annx_partner_code: string | null;
+  businesses: { id: BusinessId; label: string }[];
+}
+
+/** Headline life figures: life cases only; LifeAnnx annuity cases are counted apart as legacy (D-1). */
+export interface LifeCounts {
+  cases: number;
+  by_status: Record<string, number>;
+  open_requirements: number;
+  overdue_requirements: number;
+  cases_with_overdue: number;
+  open_tasks: number;
+  legacy_annuity_cases: number;
+}
+
+export interface LifeCaseBrief {
+  id: string;
+  case_number: string;
+  client_name: string;
+  product_name: string;
+  product_type: string;
+  carrier_name: string;
+  status: string;
+  advisor_name: string;
+  open_requirements: number;
+  overdue_requirements: number;
+  updated_at: string;
+}
+
+/** GET /platform/life-dashboard */
+export interface LifeDashboard {
+  scope: "all" | "mine";
+  counts: LifeCounts;
+  recent: LifeCaseBrief[];
+  attention: LifeCaseBrief[];
+  legacy_annuity: { id: string; case_number: string; product_type: string; product_name: string; status: string }[];
+}
+
+/** GET /platform/overview: one section per business the user has (null otherwise); counts only (D-4). */
+export interface PlatformOverview {
+  life: ({ available: true } & LifeCounts) | { available: false } | null;
+  annuity: {
+    available: true;
+    transactions?: number;
+    by_status?: Record<string, number>;
+    review_queue?: number;
+    recent_rejects: number;
+    awaiting_transmission?: number;
+  } | null;
+}
+
 export interface AnnxMe {
   tenant_id: string;
   partner_name: string;

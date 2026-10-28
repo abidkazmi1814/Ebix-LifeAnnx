@@ -1,6 +1,6 @@
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Badge, Card, Empty, ErrorBanner, formatDate, useAction, useLoad } from "@lifeannx/components/ui";
-import type { Finding, SubmitResult, TxDetail, ValidationRun, ValidationState } from "../../api/types";
+import type { Finding, SubmitResult, TxAttachments, TxDetail, ValidationRun, ValidationState } from "../../api/types";
 import { useApi } from "../../auth";
 
 export const SOURCE_LABEL: Record<string, string> = {
@@ -171,9 +171,36 @@ function FieldLink({ finding, onGoTo }: { finding: Finding; onGoTo: (section: st
   );
 }
 
+/**
+ * The attachment list, newest answer wins. A refresh (started when the application is saved) can arrive after the
+ * answer to a later upload or removal; that out-of-date refresh is ignored instead of showing the file as missing.
+ */
+function useAttachments(load: () => Promise<TxAttachments>, deps: unknown[]) {
+  const [data, setData] = useState<TxAttachments | undefined>(undefined);
+  const [error, setError] = useState<unknown>(null);
+  const latest = useRef(0);
+  useEffect(() => {
+    const ticket = ++latest.current;
+    load()
+      .then((d) => {
+        if (ticket !== latest.current) return; // superseded
+        setData(d);
+        setError(null);
+      })
+      .catch((e) => ticket === latest.current && setError(e));
+  }, deps); // callers list the loader's inputs in deps, as with useLoad
+  /** Show an answer from the server (upload, removal) and drop any refresh still on its way. */
+  const show = useCallback((d: TxAttachments) => {
+    latest.current++;
+    setData(d);
+    setError(null);
+  }, []);
+  return { data, error, setData: show };
+}
+
 export function AttachmentsPanel({ tx, onChanged }: { tx: TxDetail; onChanged: () => void }) {
   const api = useApi();
-  const list = useLoad(() => api.attachments(tx.id), [api, tx.id, tx.data_version]);
+  const list = useAttachments(() => api.attachments(tx.id), [api, tx.id, tx.data_version]);
   const action = useAction();
   const [requirement, setRequirement] = useState("");
   const input = useRef<HTMLInputElement>(null);

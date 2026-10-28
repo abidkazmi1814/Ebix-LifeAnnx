@@ -60,8 +60,10 @@ export interface LifeNavItem {
 export const LIFE_NAV: LifeNavItem[] = [
   { to: LIFE_HOME, label: "Dashboard" },
   { to: `${LIFE_HOME}/cases`, label: "Cases" },
+  { to: `${LIFE_HOME}/new`, label: "New case", permission: "case:edit" },
   { to: `${LIFE_HOME}/reviews`, label: "Best-interest reviews" },
   { to: `${LIFE_HOME}/rule-sets`, label: "Rules", permission: "ruleset:view" },
   { to: `${LIFE_HOME}/audit`, label: "Audit", permission: "audit:read" },
   { to: `${LIFE_HOME}/integrations`, label: "Integrations", permission: "integration:write" },
+  { to: `${LIFE_HOME}/products`, label: "Products", permission: "ruleset:manage" },
 ];

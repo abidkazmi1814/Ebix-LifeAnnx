@@ -55,6 +55,35 @@ export interface LifeDashboard {
   legacy_annuity: { id: string; case_number: string; product_type: string; product_name: string; status: string }[];
 }
 
+/** The organization's life product catalogue (PRD Phase 3). */
+export interface LifeProduct {
+  id: string;
+  code: string;
+  version: number;
+  name: string;
+  carrier_name: string;
+  product_type: string;
+  illustration_version: string | null;
+  status: "active" | "retired";
+  retired_at: string | null;
+  created_at: string;
+}
+
+export interface LifeProductFields {
+  name: string;
+  carrier_name: string;
+  product_type: string;
+  illustration_version?: string | null;
+}
+
+export interface LifeCaseCreated {
+  case_id: string;
+  case_number: string;
+  product_code: string;
+  product_version: number;
+  created: boolean;
+}
+
 /** GET /platform/overview: one section per business the user has (null otherwise); counts only (D-4). */
 export interface PlatformOverview {
   life: ({ available: true } & LifeCounts) | { available: false } | null;

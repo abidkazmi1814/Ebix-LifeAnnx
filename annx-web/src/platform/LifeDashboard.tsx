@@ -52,6 +52,11 @@ function CaseTable({ rows, testId }: { rows: LifeCaseBrief[]; testId: string }) 
             </td>
             <td>
               <StatusBadge status={c.status} />
+              {(c.status === "draft" || c.status === "nigo") && (
+                <div className="small">
+                  <Link to={`${caseLink(c.id)}/application`}>Continue application</Link>
+                </div>
+              )}
             </td>
             <td>{c.overdue_requirements ? <Badge tone="danger">{c.overdue_requirements}</Badge> : "—"}</td>
             <td className="small">{formatDate(c.updated_at)}</td>

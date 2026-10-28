@@ -10,7 +10,10 @@ import { ReviewPage } from "@lifeannx/pages/ReviewPage";
 import { ReviewsPage } from "@lifeannx/pages/ReviewsPage";
 import { LIFEANNX_STORAGE_KEY } from "../auth";
 import { LIFE_HOME, LIFE_NAV } from "./businesses";
+import { LifeApplication } from "./LifeApplication";
 import { LifeDashboardPage } from "./LifeDashboard";
+import { LifeProducts } from "./LifeProducts";
+import { NewLifeCase } from "./NewLifeCase";
 
 /**
  * Gives the LifeAnnx pages the platform session. LifeAnnx's own provider reads its bearer token from
@@ -53,6 +56,9 @@ export function LifeBusiness() {
       <Route index element={<LifeDashboardPage />} />
       <Route path="cases" element={<CasesPage />} />
       <Route path="cases/:caseId" element={<CaseDetailPage />} />
+      <Route path="cases/:caseId/application" element={<LifeApplication />} />
+      <Route path="new" element={<NewLifeCase />} />
+      <Route path="products" element={<LifeProducts />} />
       <Route path="reviews" element={<ReviewsPage />} />
       <Route path="reviews/:reviewId" element={<ReviewPage />} />
       <Route path="rule-sets" element={<RuleSetsPage />} />

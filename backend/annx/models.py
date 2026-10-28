@@ -16,6 +16,7 @@ from annx.organization.models import (  # noqa: F401
     UserRole,
 )
 from annx.platform.access import BusinessAccess  # noqa: F401
+from annx.platform.life import LifeCaseOrigin, LifeProduct  # noqa: F401
 from annx.products.models import (  # noqa: F401
     DistributorProfile,
     ProductProfile,

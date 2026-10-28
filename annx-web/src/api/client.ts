@@ -2,7 +2,10 @@ import { ApiError } from "@lifeannx/api/client";
 import type {
   ActionInfo,
   AnnxMe,
+  LifeCaseCreated,
   LifeDashboard,
+  LifeProduct,
+  LifeProductFields,
   PlatformMe,
   PlatformOverview,
   SubmissionAttempt,
@@ -96,6 +99,20 @@ export class AnnxClient {
   platformMe = () => this.get<PlatformMe>("/platform/me");
   lifeDashboard = () => this.get<LifeDashboard>("/platform/life-dashboard");
   platformOverview = () => this.get<PlatformOverview>("/platform/overview");
+  lifeProducts = (includeRetired = false) =>
+    this.get<LifeProduct[]>(`/platform/life-products${includeRetired ? "?include_retired=true" : ""}`);
+  createLifeProduct = (body: LifeProductFields & { code: string }) =>
+    this.post<LifeProduct>("/platform/life-products", body);
+  reviseLifeProduct = (code: string, body: LifeProductFields) =>
+    this.request<LifeProduct>("PUT", `/platform/life-products/${encodeURIComponent(code)}`, body);
+  retireLifeProduct = (code: string) =>
+    this.post<LifeProduct>(`/platform/life-products/${encodeURIComponent(code)}/retire`);
+  lifeAdvisors = () => this.get<{ id: string; name: string }[]>("/platform/life-advisors");
+  createLifeCase = (body: { product_code: string; advisor_user_id?: string }, idempotencyKey: string) =>
+    this.requestWith<LifeCaseCreated>("POST", "/platform/life-cases", body, { "Idempotency-Key": idempotencyKey });
+  saveLifeSection = (caseId: string, section: string, value: unknown, expectedVersion: number) =>
+    this.request<{ data_version: number; app_data: Record<string, unknown> }>(
+      "PUT", `/platform/life-cases/${caseId}/sections/${section}`, { value, expected_version: expectedVersion });
 
   // organization
   actions = () => this.get<ActionInfo[]>("/actions");

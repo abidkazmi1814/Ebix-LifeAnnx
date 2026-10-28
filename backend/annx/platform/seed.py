@@ -10,10 +10,12 @@
 
 from datetime import timedelta
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from annx.platform import access
 from annx.platform.access import Business
+from annx.platform.life import LifeProduct
 from app import seed as lifeannx_seed
 from app.core.db import utcnow
 from app.modules.cases import service as cases
@@ -29,6 +31,12 @@ LIFE_PRODUCTS = {ProductType.TERM_LIFE, ProductType.WHOLE_LIFE, ProductType.UL, 
 # LifeAnnx sample advisor -> the same person at Summit Ridge Securities (Annx dev key)
 SUMMIT_ADVISORS = {"lax_dev_summit_advisor": "annx_dev_rep", "lax_dev_summit_advisor2": "annx_dev_rep2"}
 SUMMIT_RULES_CREATOR, SUMMIT_RULES_APPROVER = "annx_dev_firm_admin", "annx_dev_product_admin"
+# Phase 3 life catalogue: the life products the LifeAnnx sample cases already name (nothing invented).
+CATALOGUE_PRODUCTS = [
+    ("TERM-20", "Level Term 20 (fictional)", "Example Mutual Life (fictional)", "term_life", None),
+    ("TERM-30", "Term 30 (fictional)", "Example Mutual Life (fictional)", "term_life", None),
+    ("IUL-SUMMIT", "Summit Index UL (fictional)", "Example Mutual Life (fictional)", "iul", "2026.2"),
+]
 
 
 def seed_platform(db: Session, annx_users: dict[str, User], summit_tenant_id: str) -> None:
@@ -36,10 +44,21 @@ def seed_platform(db: Session, annx_users: dict[str, User], summit_tenant_id: st
     for user in result.users.values():
         access.grant(db, user.tenant_id, user.id, Business.LIFE, audit_it=False)
     _seed_summit_life_cases(db, annx_users, summit_tenant_id)
+    for tenant_id in {*(t.id for t in result.tenants.values()), summit_tenant_id}:
+        _seed_life_products(db, tenant_id)
     if not rules.active_rule_sets(db, summit_tenant_id):
         rule_set = rules.create_rule_set(db, identity.principal_for(annx_users[SUMMIT_RULES_CREATOR]),
                                          RuleSetCreate.model_validate(NIGO_RULE_SET))
         rules.activate_rule_set(db, identity.principal_for(annx_users[SUMMIT_RULES_APPROVER]), rule_set.id)
+
+
+def _seed_life_products(db: Session, tenant_id: str) -> None:
+    if db.scalar(select(LifeProduct.id).where(LifeProduct.tenant_id == tenant_id).limit(1)):
+        return
+    for code, name, carrier, product_type, illustration in CATALOGUE_PRODUCTS:
+        db.add(LifeProduct(tenant_id=tenant_id, code=code, version=1, name=name, carrier_name=carrier,
+                           product_type=product_type, illustration_version=illustration))
+    db.flush()
 
 
 def _seed_summit_life_cases(db: Session, annx_users: dict[str, User], tenant_id: str) -> None:

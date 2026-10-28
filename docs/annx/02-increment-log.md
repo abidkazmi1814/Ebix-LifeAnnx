@@ -643,3 +643,44 @@ need no product-owner decision. Phases 2–6 wait for the answers to the assessm
 | Lint | ruff clean |
 | Dev database | backed up to `annx_dev.before-phase1.db`; upgraded 0013 → 0014; API on 8100 restarted (header and JSON log lines confirmed); port 8000 untouched |
 | Browser | rep on Henry Osei: changed Plan type, clicked Parties → prompt shown; Discard → nothing saved (version 3 unchanged); no console errors |
+
+## PRD Phase 3 — New life case from a configurable catalogue (2026-10-28)
+
+Decision from the user: the PRD's New Application journey covers life business too. Gap assessment module M1
+(FR-005, FR-006, FR-007, BR-03, BR-05, BR-06, BR-09, AC-03, AC-04; also EC-08 for screens using the new flow).
+LifeAnnx's own code is unchanged.
+
+- **Life product catalogue** (migration 0015, `annx_life_product`): code, versioned name, carrier, life product type
+  and, for UL/IUL/VUL, the current illustration version. A change makes a new version and retires the old one; retire
+  removes a product from new cases; every change is audited. Managed by LifeAnnx administrators (the role that
+  manages rule sets, `ruleset:manage`) on the new **Products** page. Seeded with the three life products the LifeAnnx
+  sample cases already name (Level Term 20, Term 30, Summit Index UL) for each organization with life business.
+- **New case** (`POST /api/annx/v1/platform/life-cases`, Idempotency-Key): the product must be an active catalogue
+  entry (checked on the server); the case is created by LifeAnnx's own case service (same permissions, case number,
+  events and audit as `POST /api/v1/cases`), so advisors create their own cases and case managers choose the advisor
+  (`GET /platform/life-advisors`); administrators cannot create cases, as in LifeAnnx. The catalogue product and
+  version are recorded (`annx_life_case_origin`); IUL/UL/VUL cases get the product's current illustration version.
+- **Guided application** (`/admin/lifeannx/cases/{id}/application`): seven steps (insured and owner; policy and
+  payment; beneficiaries; health; producer and replacement; signatures and forms; review) writing exactly the
+  sections the LifeAnnx NIGO rules read. Each section is checked for types and formats on the server
+  (`PUT /platform/life-cases/{id}/sections/{section}`), saved through LifeAnnx's own case update, refused when stale
+  (version), and field errors are shown next to the step. Completeness stays with the LifeAnnx readiness check.
+  Unsaved-change prompt as in the annuity wizard. "Continue application" links on the Life dashboard for draft and
+  NIGO cases.
+- **Provisional, for the product owner (PD-28):** the health questions are the two from the LifeAnnx sample case
+  (H1 tobacco, H4 heart condition) until the official set is given; payment methods offered are EFT and check; the
+  full SSN and bank account numbers are not collected (no readiness rule needs them).
+- **Not changed:** `POST /api/v1/cases` and the partner integration still work as before.
+
+**Evidence:**
+
+| Check | Result |
+|---|---|
+| Annx backend tests | 275 passed (9 new: catalogue seeded and life-only; catalogue validation, versioning, retire and audit; advisor creates from an active product; repeated create returns the same case; inactive products and LifeAnnx create rules; illustration version carried; section formats checked and saved through LifeAnnx; scope, status and legacy annuity cases respected; a fully captured case passes the LifeAnnx readiness check with no blockers) |
+| LifeAnnx backend tests | 159 passed (unchanged) |
+| annx-web | typecheck clean; 78 passed (7 new: product choice and single create; case manager chooses the advisor; section saves with version; server field errors shown; unsaved-change prompt; read-only after submission; catalogue form); build OK |
+| LifeAnnx web tests | 18 passed (unchanged) |
+| End-to-end | Annx 9 passed (1 new: advisor creates from the catalogue, a wrong state is refused, all steps saved, readiness check on the case shows 0 blockers), 3 runs in a row under load; LifeAnnx 1 passed |
+| Lint | ruff clean |
+| Dev database | backed up to `annx_dev.before-phase3.db`; upgraded 0014 → 0015; seed re-run (3 products in annx-summit, summit, harbor); API on 8100 restarted; port 8000 untouched |
+| Browser (no console errors) | advisor: New life case lists the three products; LifeAnnx administrator: Products page with change and retire |

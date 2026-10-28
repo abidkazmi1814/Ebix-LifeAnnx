@@ -481,7 +481,19 @@ export interface TxSummary {
   actions: string[];
 }
 
+/** GET /transactions/{id}/attempts (PRD gap assessment BR-07). */
+export interface SubmissionAttempt {
+  kind: "submit" | "transmission" | "carrier_reject" | string;
+  outcome: string;
+  reference: string | null;
+  detail: string | null;
+  correlation_id: string | null;
+  actor_name: string;
+  created_at: string;
+}
+
 export interface TxDetail extends TxSummary {
+  updated_by_name?: string | null;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   data: Record<string, any>;
   sections: { id: string; label: string; saved: boolean }[];

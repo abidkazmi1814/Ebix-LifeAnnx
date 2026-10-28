@@ -26,6 +26,6 @@ from annx.products.models import (  # noqa: F401
 from annx.review.models import Notification, ReviewDecision  # noqa: F401
 from annx.shelf.models import ProductActivation, Restriction, ShelfSetting  # noqa: F401
 from annx.suitability.models import ConfigHistory, Question, QuestionGroup, ReviewStop  # noqa: F401
-from annx.transactions.models import Transaction, TxEvent, UserSetting  # noqa: F401
+from annx.transactions.models import SubmissionAttempt, Transaction, TxEvent, UserSetting  # noqa: F401
 from annx.transmission.models import InboundFile, OutboundFile, Reject  # noqa: F401
 from annx.validation.models import Attachment, Document, ValidationRun  # noqa: F401

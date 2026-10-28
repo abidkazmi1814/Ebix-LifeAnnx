@@ -10,6 +10,7 @@ from annx.suitability import service as suitability
 from annx.transactions import sections, service
 from annx.transactions.models import Transaction
 from annx.transactions.schemas import (
+    AttemptOut,
     EventOut,
     ProductFacts,
     SectionSave,
@@ -52,7 +53,9 @@ def _summaries(db: Session, p: AnnxPrincipal, txs: list[Transaction]) -> list[Tx
 def _detail(db: Session, p: AnnxPrincipal, tx: Transaction) -> TxDetail:
     definition = (db.get(ProductProfile, tx.product_profile_id) or ProductProfile(definition={})).definition or {}
     saved = set((tx.data or {}).keys())
-    return TxDetail(**_summaries(db, p, [tx])[0].model_dump(), data=tx.data or {},
+    editor = user_names(db, p.tenant_id, {tx.updated_by}).get(tx.updated_by or "") or (
+        "Another organization" if tx.updated_by else None)
+    return TxDetail(**_summaries(db, p, [tx])[0].model_dump(), updated_by_name=editor, data=tx.data or {},
                     sections=[{"id": s, "label": sections.SECTION_LABELS[s], "saved": s in saved}
                               for s in sections.SECTIONS],
                     product=ProductFacts(riders=definition.get("riders", []),
@@ -113,6 +116,17 @@ def timeline(tx_id: str, p: AnnxPrincipal = Depends(sob_user), db: Session = Dep
     users = user_names(db, p.tenant_id, {e.actor_id for e in events})
     return [EventOut(kind=e.kind, detail=e.detail, actor_id=e.actor_id,
                      actor_name=users.get(e.actor_id or "", "System"), created_at=e.created_at) for e in events]
+
+
+@router.get("/transactions/{tx_id}/attempts", response_model=list[AttemptOut])
+def attempts(tx_id: str, p: AnnxPrincipal = Depends(sob_user), db: Session = Depends(get_db)) -> list[AttemptOut]:
+    """Submission and transmission attempts with their outcome and correlation ID (BR-07)."""
+    tx = service.get(db, p, tx_id)
+    rows = service.attempts(db, tx)
+    users = user_names(db, p.tenant_id, {a.actor_id for a in rows})
+    return [AttemptOut(kind=a.kind, outcome=a.outcome, reference=a.reference, detail=a.detail,
+                       correlation_id=a.correlation_id, actor_name=users.get(a.actor_id or "", "System"),
+                       created_at=a.created_at) for a in rows]
 
 
 @router.get("/transactions/{tx_id}/questions", response_model=TxQuestions)

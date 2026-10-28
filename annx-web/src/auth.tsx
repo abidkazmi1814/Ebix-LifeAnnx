@@ -106,6 +106,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
   const api = useMemo(() => (token ? new AnnxClient(token, undefined, undefined, expire) : null), [token, expire]);
 
+  // The hosted LifeAnnx pages call /api/v1 through their own client, which (unchanged) has no "session ended" hook.
+  // A 401 from that API ends the platform session the same way as one from Annx (PRD gap assessment EC-01).
+  useEffect(() => {
+    if (!token) return;
+    const original = window.fetch;
+    const watched: typeof fetch = async (input, init) => {
+      const res = await original(input, init);
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (res.status === 401 && new URL(url, window.location.origin).pathname.startsWith("/api/v1/")) expire();
+      return res;
+    };
+    window.fetch = watched;
+    return () => {
+      if (window.fetch === watched) window.fetch = original;
+    };
+  }, [token, expire]);
+
   useEffect(() => {
     if (!api) return;
     if (token === verified.current) {

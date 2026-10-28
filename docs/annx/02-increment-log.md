@@ -602,3 +602,44 @@ LifeAnnx web 18 passed · Annx e2e 5 passed in 3 runs under load · LifeAnnx e2e
 
 **Follow-up (approved):** the `workflow.spec.ts` operator locator now uses `{ name: "Transmission", exact: true }`.
 Annx end-to-end set afterwards: 5 passed in each of 5 runs while the Annx backend suite loaded the machine.
+
+## PRD Phase 1 — Additive hardening (2026-10-28)
+
+From the PRD gap assessment ([06-prd-gap-assessment.md](06-prd-gap-assessment.md)), roadmap Phase 1: the items that
+need no product-owner decision. Phases 2–6 wait for the answers to the assessment's open questions.
+
+- **Correlation IDs and request logs** (`annx/observability.py`; DD-03, NFR-07, BR-10): every response carries
+  `X-Correlation-ID` (a safe caller value is kept, otherwise a new one); one JSON log line per request (method, path,
+  status, duration; no bodies, query strings or personal data); an unexpected error returns a generic message with
+  the reference and no internals. Before this, nothing configured the annx loggers, so info lines were dropped.
+- **Submission attempts** (migration 0014, `annx_submission_attempt`; BR-07, AC-08): every submit (accepted, sent to
+  review, repeated), transmission and carrier reject is recorded with its outcome, reference, actor and correlation
+  ID; `GET /transactions/{id}/attempts`; a "Submission attempts" card in the application. Refused submissions are
+  rolled back and appear only in the request log.
+- **Latest editor** (migration 0014, `annx_transaction.updated_by`; DD-02): set wherever the timeline records a
+  change; shown as "Last change by". Existing rows stay empty until their next change.
+- **Shelf re-check at validation** (EC-07): a product the firm switched off for the application's business unit
+  after the draft started now gives the error SHELF-OFF, so the case cannot be submitted.
+- **Unsaved-change protection** (FR-009, EC-04): moving to another step with unsaved edits asks Save and go /
+  Discard changes / Stay here; refresh or close triggers the browser's leave warning. In-app links outside the wizard
+  (header menu) are not guarded (the router in use has no navigation blocker).
+- **Session end on the hosted LifeAnnx pages** (EC-01): a 401 from `/api/v1` ends the platform session and returns
+  to sign-in with "Your session ended" (LifeAnnx's own client is unchanged; the platform watches its responses).
+- **Docs:** `04-requirements-status.md` corrected for sign-in (78 Done, 9 Partly, 0 Not built).
+- **Changed existing test:** `test_acceptance` compared whole rows across the migrations; with the new empty column
+  it now compares the columns that existed before and asserts `updated_by` is the only new column.
+- **Not explained:** in the first loaded regression batch, two Annx end-to-end runs had a test-worker crash (Windows
+  0xC0000409) and one web run had 2 unhandled errors; neither was captured, and neither recurred in later runs.
+
+**Evidence:**
+
+| Check | Result |
+|---|---|
+| Annx backend tests | 266 passed (9 new: correlation header, safe and unsafe caller IDs, JSON log line without query values, safe 500 with reference; attempts for submit, transmission and reject; repeated submit; attempt visibility; latest editor; shelf switch-off caught and cleared) |
+| LifeAnnx backend tests | 159 passed (unchanged) |
+| annx-web | typecheck clean; 71 passed (2 new: unsaved-change reporting; life-page 401 returns to sign-in); build OK |
+| LifeAnnx web tests | 18 passed (unchanged) |
+| End-to-end | Annx 8 passed (3 new: unsaved-change prompt, attempts with the submitting request's reference, life page returns to sign-in), 3 runs in a row under load; LifeAnnx 1 passed |
+| Lint | ruff clean |
+| Dev database | backed up to `annx_dev.before-phase1.db`; upgraded 0013 → 0014; API on 8100 restarted (header and JSON log lines confirmed); port 8000 untouched |
+| Browser | rep on Henry Osei: changed Plan type, clicked Parties → prompt shown; Discard → nothing saved (version 3 unchanged); no console errors |

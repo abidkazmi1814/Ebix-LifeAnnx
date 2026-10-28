@@ -16,7 +16,7 @@ from annx.review import notifications
 from annx.review.models import Notification, Outcome, ReviewDecision
 from annx.suitability import service as suitability
 from annx.transactions import service as transactions
-from annx.transactions.models import Transaction, TxEvent, TxStatus
+from annx.transactions.models import AttemptKind, Transaction, TxEvent, TxStatus
 from annx.validation import service as validation
 from app.core.db import utcnow
 from app.core.errors import ConflictError, PermissionDenied, ValidationFailed
@@ -56,6 +56,9 @@ def submit(db: Session, p: AnnxPrincipal, tx_id: str, idempotency_key: str | Non
                                                  TxEvent.kind == "submitted").order_by(TxEvent.position.desc())
                            .limit(1))
         if repeat is not None and repeat.detail.get("idempotency_key") == idempotency_key:
+            transactions.record_attempt(db, tx, AttemptKind.SUBMIT, "repeated", p.user_id,
+                                        reference=tx.confirmation_number, idempotency_key=idempotency_key,
+                                        detail="same request again; it had already been submitted")
             return tx
     if tx.status != TxStatus.PENDING:
         raise ConflictError(f"a {tx.status.replace('_', ' ')} transaction cannot be submitted")
@@ -80,6 +83,9 @@ def submit(db: Session, p: AnnxPrincipal, tx_id: str, idempotency_key: str | Non
     transactions._event(db, tx, "submitted", p.user_id, {
         "confirmation_number": tx.confirmation_number, "next_step": next_step(tx), "validation_run": run.id,
         "idempotency_key": idempotency_key, "review_stop": stop.name if stop else None})
+    transactions.record_attempt(db, tx, AttemptKind.SUBMIT, "sent_to_review" if stop else "accepted", p.user_id,
+                                reference=tx.confirmation_number, idempotency_key=idempotency_key,
+                                detail=f"waiting at {stop.name}" if stop else "waiting for transmission")
     _audit(db, p, "annx.transaction.submitted", tx, {"confirmation_number": tx.confirmation_number,
                                                      "status": tx.status, "validation_run": run.id,
                                                      "review_reasons": run.review.get("reasons", [])})

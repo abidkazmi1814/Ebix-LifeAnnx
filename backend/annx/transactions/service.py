@@ -11,6 +11,7 @@ from datetime import UTC, date, datetime, time
 from sqlalchemy import String, cast, func, or_, select
 from sqlalchemy.orm import Session
 
+from annx import observability
 from annx.identity import AnnxPrincipal
 from annx.organization.models import BusinessUnit
 from annx.products.models import ProductProfile
@@ -18,7 +19,7 @@ from annx.shelf import service as shelf
 from annx.suitability import engine as suitability_engine
 from annx.suitability import service as suitability
 from annx.transactions import sections
-from annx.transactions.models import Transaction, TxEvent, TxStatus, TxType, UserSetting
+from annx.transactions.models import SubmissionAttempt, Transaction, TxEvent, TxStatus, TxType, UserSetting
 from app.core.db import get_scoped, utcnow
 from app.core.errors import ConflictError, NotFoundError, PermissionDenied, ValidationFailed
 from app.modules.audit import service as audit
@@ -36,7 +37,27 @@ def _event(db: Session, tx: Transaction, kind: str, actor: str | None, detail: d
         TxEvent.tenant_id == tx.tenant_id, TxEvent.transaction_id == tx.id)) or 0
     db.add(TxEvent(tenant_id=tx.tenant_id, transaction_id=tx.id, position=position, kind=kind, detail=detail or {},
                    actor_id=actor or None))
+    if actor:
+        tx.updated_by = actor  # the latest change on the record (DD-02); every change passes here
     db.flush()
+
+
+def record_attempt(db: Session, tx: Transaction, kind: str, outcome: str, actor: str | None, *,
+                   reference: str | None = None, detail: str | None = None,
+                   idempotency_key: str | None = None) -> SubmissionAttempt:
+    """One submission or transmission attempt, correlated with the request that made it (BR-07)."""
+    attempt = SubmissionAttempt(tenant_id=tx.tenant_id, transaction_id=tx.id, kind=kind, outcome=outcome,
+                                correlation_id=observability.current(), idempotency_key=idempotency_key,
+                                reference=reference, detail=(detail or None) and detail[:500], actor_id=actor or None)
+    db.add(attempt)
+    db.flush()
+    return attempt
+
+
+def attempts(db: Session, tx: Transaction) -> list[SubmissionAttempt]:
+    return list(db.scalars(select(SubmissionAttempt).where(SubmissionAttempt.tenant_id == tx.tenant_id,
+                                                           SubmissionAttempt.transaction_id == tx.id)
+                           .order_by(SubmissionAttempt.created_at)))
 
 
 def _audit(db: Session, p: AnnxPrincipal, action: str, tx: Transaction, payload: dict) -> None:

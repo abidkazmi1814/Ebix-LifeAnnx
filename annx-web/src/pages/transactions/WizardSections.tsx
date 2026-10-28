@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Badge, Empty, useLoad } from "@lifeannx/components/ui";
 import type { TxDetail } from "../../api/types";
 import { useApi } from "../../auth";
@@ -19,12 +19,19 @@ interface Props {
   readOnly: boolean;
   busy: boolean;
   onSave: (value: unknown, next: boolean) => void;
+  /** The edited section while it differs from what is saved, or null when there is nothing unsaved. */
+  onDraftChange?: (unsaved: unknown | null) => void;
 }
 
 /** One wizard section: a draft edited locally and saved as a whole. */
 export function SectionForm(props: Props) {
   const [draft, setDraft] = useState<any>(props.tx.data[props.section] ?? {});
+  const [saved] = useState(() => JSON.stringify(clean(props.tx.data[props.section] ?? {})));
   const set = (patch: any) => setDraft((d: any) => ({ ...d, ...patch }));
+  useEffect(() => {
+    const now = clean(draft);
+    props.onDraftChange?.(JSON.stringify(now) === saved ? null : now);
+  }, [draft]); // the form is re-created after every save (its key carries the version), which resets `saved`
   const body = renderSection(props, draft, set);
   return (
     <form

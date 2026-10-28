@@ -52,6 +52,7 @@ class ProductFacts(BaseModel):
 
 
 class TxDetail(TxSummary):
+    updated_by_name: str | None = None  # latest change; another firm's operator shows as "Another organization"
     data: dict
     sections: list[dict]  # [{id, label, saved}]
     product: ProductFacts
@@ -67,6 +68,16 @@ class EventOut(BaseModel):
     kind: str
     detail: dict
     actor_id: str | None
+    actor_name: str
+    created_at: datetime
+
+
+class AttemptOut(BaseModel):
+    kind: str
+    outcome: str
+    reference: str | None
+    detail: str | None
+    correlation_id: str | None
     actor_name: str
     created_at: datetime
 

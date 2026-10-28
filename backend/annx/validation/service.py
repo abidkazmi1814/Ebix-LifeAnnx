@@ -9,8 +9,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from annx.identity import AnnxPrincipal
+from annx.organization.models import BusinessUnit
 from annx.products.models import ProductProfile
 from annx.shelf import restrictions as rst
+from annx.shelf import service as shelf
+from annx.shelf.models import ShelfState
 from annx.suitability import service as suitability
 from annx.transactions import service as transactions
 from annx.transactions.models import Transaction, TxStatus
@@ -41,6 +44,22 @@ def _rule_versions(db: Session, tx: Transaction, prof: ProductProfile, in_force:
     }
 
 
+def shelf_findings(db: Session, tx: Transaction) -> list[dict]:
+    """The firm may switch a product off after an application was started (PRD gap assessment EC-07): the product
+    must still be switched on for the application's business unit when it is validated, as it was when it was
+    chosen (BR-TXN-01)."""
+    settings = shelf.current_settings(db, tx.tenant_id, tx.environment).get((tx.carrier_code,
+                                                                             tx.carrier_product_code), {})
+    parents = dict(db.execute(select(BusinessUnit.id, BusinessUnit.parent_id)
+                              .where(BusinessUnit.tenant_id == tx.tenant_id)).all())
+    state, _ = shelf.state_for_unit(settings, tx.business_unit_id, parents)
+    if state == ShelfState.ON:
+        return []
+    return [engine.finding("SHELF-OFF", "firm_restriction", "application.product",
+                           f"{tx.carrier_product_code} {tx.product_name} is no longer switched on for this business "
+                           f"unit in {tx.environment}; the firm switched it off after this application was started")]
+
+
 def evaluate(db: Session, tx: Transaction) -> dict:
     """The validation result without saving it (same inputs, same result — BR-VAL-05)."""
     on = utcnow().date()  # PD-12: restrictions in force on the validation date
@@ -55,6 +74,7 @@ def evaluate(db: Session, tx: Transaction) -> dict:
     warnings = list(c_warn)
     rules = rst.effective(db, tx.tenant_id, tx.carrier_code, tx.carrier_product_code, on)
     errors += engine.restriction_findings(rules, engine.restriction_facts(data, tx.transaction_type, tx.state, on))
+    errors += shelf_findings(db, tx)
     answers = (data.get("questions") or {}).get("answers") or {}
     result, stop = suitability.evaluate(db, tx.tenant_id, transactions.facts(tx, on), answers)
     s_err, s_warn = engine.suitability_findings(result)

@@ -135,6 +135,23 @@ describe("business selection (unified platform)", () => {
   });
 });
 
+describe("session end on the hosted LifeAnnx pages (PRD gap assessment EC-01)", () => {
+  it("a 401 from the life API ends the platform session and returns to sign-in", async () => {
+    const fetchMock = signedIn(["life"], "/admin/lifeannx/cases");
+    expect(await screen.findByRole("heading", { name: "Cases" })).toBeInTheDocument();
+    // The session ends on the server (idle timeout or sign-out elsewhere): the life API now answers 401.
+    fetchMock.mockImplementation(async (url: string) =>
+      String(url).includes("/api/v1/")
+        ? json({ error: { code: "unauthenticated", message: "session ended" } }, 401)
+        : json({ password: true, sso: false, sso_provider_name: "SSO", idle_minutes: 20, developer_keys: true }),
+    );
+    await userEvent.click(screen.getByRole("link", { name: "Best-interest reviews" }));
+    await waitFor(() => expect(window.location.pathname).toBe("/login"));
+    expect(sessionStorage.getItem("annx.apiKey")).toBeNull();
+    expect(sessionStorage.getItem("lifeannx.apiKey")).toBeNull();
+  });
+});
+
 describe("dashboards and Executive Overview (plan U3)", () => {
   it("shows real counts and Open … Dashboard on the selection cards, plus the Executive Overview", async () => {
     signedIn(["life", "annuity"]);

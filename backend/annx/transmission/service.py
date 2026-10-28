@@ -25,7 +25,7 @@ from annx.identity import AnnxPrincipal
 from annx.organization.models import PartnerProfile
 from annx.review import notifications
 from annx.transactions import service as transactions
-from annx.transactions.models import Transaction, TxStatus, TxType
+from annx.transactions.models import AttemptKind, Transaction, TxStatus, TxType
 from annx.transmission.models import InboundFile, OutboundFile, Reject
 from app.core.db import new_id, utcnow
 from app.core.errors import NotFoundError, PermissionDenied, ValidationFailed
@@ -101,6 +101,8 @@ def run_transmission(db: Session, p: AnnxPrincipal, outbox_dir: str) -> list[Out
         for tx in txs:  # BR-TRN-01
             tx.status, tx.transmitted_at, tx.outbound_file_id, tx.updated_at = TxStatus.TRANSMITTED, now, f.id, now
             transactions._event(db, tx, "transmitted", p.user_id, {"file": filename, "carrier": carrier})
+            transactions.record_attempt(db, tx, AttemptKind.TRANSMISSION, "transmitted", p.user_id,
+                                        reference=filename, detail=f"sent to {carrier} (simulated)")
         audit.record(db, tenant_id=tenant_id, action="annx.transmission.sent", entity_type="outbound_file",
                      entity_id=f.id, payload={"file": filename, "sha256": f.sha256, "records": len(txs),
                                               "confirmation_numbers": [t.confirmation_number for t in txs],
@@ -219,6 +221,8 @@ def apply_reject(db: Session, p: AnnxPrincipal, tx: Transaction, inbound: Inboun
     db.flush()
     transactions._event(db, tx, "rejected_by_carrier", p.user_id, {"code": code, "reason": reason,
                                                                    "file": inbound.filename})
+    transactions.record_attempt(db, tx, AttemptKind.CARRIER_REJECT, "rejected", p.user_id, reference=code,
+                                detail=f"{reason} (file {inbound.filename})")
     audit.record(db, tenant_id=tx.tenant_id, action="annx.transaction.rejected_by_carrier", entity_type="transaction",
                  entity_id=tx.id, payload={"confirmation_number": tx.confirmation_number, "code": code,
                                            "reason": reason, "inbound_file": inbound.id}, actor_kind="system")

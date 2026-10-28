@@ -5,6 +5,7 @@ import type {
   LifeDashboard,
   PlatformMe,
   PlatformOverview,
+  SubmissionAttempt,
   BusinessUnit,
   ConfigChange,
   Activation,
@@ -191,6 +192,7 @@ export class AnnxClient {
   saveSection = (id: string, section: string, value: unknown, expectedVersion?: number) =>
     this.request<TxDetail>("PATCH", `/transactions/${id}`, { section, value, expected_version: expectedVersion ?? null });
   deleteTransaction = (id: string) => this.request<TxSummary>("DELETE", `/transactions/${id}`);
+  attempts = (id: string) => this.get<SubmissionAttempt[]>(`/transactions/${id}/attempts`);
   timeline = (id: string) => this.get<TxEvent[]>(`/transactions/${id}/timeline`);
   transactionQuestions = (id: string) =>
     this.get<{ questions: TxQuestion[]; facts: Record<string, unknown> }>(`/transactions/${id}/questions`);

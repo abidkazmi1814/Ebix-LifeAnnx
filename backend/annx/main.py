@@ -8,7 +8,7 @@ import httpx
 from fastapi import APIRouter, Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from annx import migrate
+from annx import migrate, observability
 from annx.ai.gateway import build_provider
 from annx.ai.router import router as ai_router
 from annx.auditlog.router import router as audit_router
@@ -86,6 +86,7 @@ def create_app(settings: AnnxSettings | None = None, database: Database | None =
     app.state.auth_provider = SessionAuthProvider(settings)
     app.state.http = httpx.Client(follow_redirects=False)  # SSO calls to the identity provider
     install_error_handlers(app)
+    observability.install(app)  # correlation ID on every request and response; safe 500 bodies
     app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["*"], allow_headers=["*"])
 
     # Every Annx (annuity) API requires annuity access; sign-in and "who am I" stay open to any signed-in user.

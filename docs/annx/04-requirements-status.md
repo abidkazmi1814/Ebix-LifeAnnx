@@ -24,11 +24,11 @@ Each increment's checks and browser verification are in [02-increment-log.md](02
 
 | ID | Requirement (short) | Status | Evidence / limit |
 |---|---|---|---|
-| LA-ACC-01 | Manual sign-in with partner code, user ID, password | **Not built** | Development keys stand in (PD-11) |
-| LA-ACC-02 | Password reset by emailed link | **Not built** | No passwords in the prototype |
-| LA-ACC-03 | Password policy | **Not built** | No passwords in the prototype |
-| LA-ACC-04 | SSO / pass-through sign-in, MFA | **Not built** | PD-11 |
-| LA-ACC-05 | Idle timeout; wizard entries saved | **Partly** | Every wizard section saves on its own (test_transactions); no idle timeout |
+| LA-ACC-01 | Manual sign-in with partner code, user ID, password | **Partly** | Ebix LifeAnnx sign-in with email and password, server sessions, lockout (test_auth, e2e sign-in.spec); the email identifies the user, no partner code field. Updated 2026-10-28 |
+| LA-ACC-02 | Password reset by emailed link | **Done** | One-time 24-hour link (test_auth); the email is simulated (written as a notification). Updated 2026-10-28 |
+| LA-ACC-03 | Password policy | **Done** | Length, character classes, last six not reused (test_auth, login.test). Updated 2026-10-28 |
+| LA-ACC-04 | SSO / pass-through sign-in, MFA | **Partly** | OIDC SSO with PKCE built and tested against a fake provider; no provider configured yet; no MFA. Updated 2026-10-28 |
+| LA-ACC-05 | Idle timeout; wizard entries saved | **Done** | Sessions end after 20 idle minutes or 8 hours (test_auth); every wizard section saves on its own; unsaved edits are asked about before they are lost (unsaved.test, e2e phase1.spec). Updated 2026-10-28 |
 | LA-ACC-06 | Business-unit hierarchy, unlimited levels | **Done** | test_organization |
 | LA-ACC-07 | Roles from actions, per unit or across units | **Done** | test_organization |
 | LA-ACC-08 | Authorization in the API and in the database (row-level security) | **Partly** | Enforced in the API by action, unit and partner, tested for every module; no database row-level security |
@@ -93,8 +93,9 @@ Each increment's checks and browser verification are in [02-increment-log.md](02
 | LA-ADM-01 | Platform operator runs processing and transmission | **Partly** | Transmission and reject import; environment management and reports not built |
 | LA-ADM-02 | Idempotency key on every write | **Partly** | On create transaction and submit only |
 
-**Summary:** 87 MVP requirements (68 lines; four lines group LA-PRD, LA-SHF, LA-RST and LA-QST) — **75 Done** (two of
-them simulated: LA-TRN-01, -04), **8 Partly**, **4 Not built** (sign-in and passwords, held by PD-11).
+**Summary (updated 2026-10-28, after the sign-in work and PRD Phase 1):** 87 MVP requirements (68 lines; four lines
+group LA-PRD, LA-SHF, LA-RST and LA-QST) — **78 Done** (two of them simulated: LA-TRN-01, -04), **9 Partly**,
+**0 Not built**. Until 2026-10-28 this read 75 Done, 8 Partly, 4 Not built (sign-in and passwords, held by PD-11).
 
 ## 3. Not built: Phase 2, Future, Unassigned
 

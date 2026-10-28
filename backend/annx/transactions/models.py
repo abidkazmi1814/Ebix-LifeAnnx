@@ -66,6 +66,7 @@ class Transaction(TenantScoped, Base):
     rejected_at: Mapped[datetime | None] = mapped_column(default=None)
     reject_code: Mapped[str | None] = mapped_column(String(20), default=None)
     reject_reason: Mapped[str | None] = mapped_column(String(500), default=None)
+    updated_by: Mapped[str | None] = mapped_column(String(36), default=None)  # latest change (migration 0014)
 
 
 class TxEvent(TenantScoped, Base):
@@ -78,6 +79,30 @@ class TxEvent(TenantScoped, Base):
     position: Mapped[int] = mapped_column(default=0)
     kind: Mapped[str] = mapped_column(String(32))  # created | saved | deleted | …
     detail: Mapped[dict] = mapped_column(default=dict)
+    actor_id: Mapped[str | None] = mapped_column(String(36), default=None)
+
+
+class AttemptKind(StrEnum):
+    SUBMIT = "submit"
+    TRANSMISSION = "transmission"
+    CARRIER_REJECT = "carrier_reject"
+
+
+class SubmissionAttempt(TenantScoped, Base):
+    """Each submission and transmission attempt with its outcome, correlated with the request (migration 0014;
+    PRD gap assessment BR-07, DD-03). Refused submissions are not stored here: the request is rolled back; its
+    correlation ID is in the request log."""
+
+    __tablename__ = "annx_submission_attempt"
+
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), index=True)
+    transaction_id: Mapped[str] = mapped_column(ForeignKey("annx_transaction.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(24))
+    outcome: Mapped[str] = mapped_column(String(24))  # accepted | sent_to_review | repeated | transmitted | rejected
+    correlation_id: Mapped[str | None] = mapped_column(String(64), default=None)
+    idempotency_key: Mapped[str | None] = mapped_column(String(80), default=None)
+    reference: Mapped[str | None] = mapped_column(String(200), default=None)  # confirmation number, file, reject code
+    detail: Mapped[str | None] = mapped_column(String(500), default=None)
     actor_id: Mapped[str | None] = mapped_column(String(36), default=None)
 
 

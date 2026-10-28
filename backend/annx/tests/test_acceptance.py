@@ -80,10 +80,23 @@ def test_life_readiness_findings_come_only_from_life_rules(client, db, seed):
 # ---------------------------------------------------------------- AC-9: records and integrations intact
 
 
-def _snapshot(url: str, tables: list[str]) -> dict[str, list]:
+def _columns(url: str) -> dict[str, list[str]]:
     engine = sa.create_engine(url)
+    inspector = sa.inspect(engine)
+    out = {t: [c["name"] for c in inspector.get_columns(t)] for t in inspector.get_table_names()
+           if not t.endswith("alembic_version")}
+    engine.dispose()
+    return out
+
+
+def _snapshot(url: str, tables: dict[str, list[str]]) -> dict[str, list]:
+    """Every row of the given tables, read through the columns they had before (new columns are not compared)."""
+    engine = sa.create_engine(url)
+    out = {}
     with engine.connect() as c:
-        out = {t: sorted(map(tuple, c.execute(sa.text(f'SELECT * FROM "{t}"')).all()), key=repr) for t in tables}
+        for t, cols in tables.items():
+            listed = ", ".join(f'"{col}"' for col in cols)
+            out[t] = sorted(map(tuple, c.execute(sa.text(f'SELECT {listed} FROM "{t}"')).all()), key=repr)
     engine.dispose()
     return out
 
@@ -98,14 +111,14 @@ def test_unified_platform_migrations_leave_existing_records_unchanged(tmp_path):
         s.commit()
     database.engine.dispose()
     migrate.downgrade(url, "0011")
-    engine = sa.create_engine(url)
-    existing = [t for t in sa.inspect(engine).get_table_names() if not t.endswith("alembic_version")]
-    engine.dispose()
+    existing = _columns(url)
     before = _snapshot(url, existing)
     assert sum(map(len, before.values())) > 100
 
-    migrate.upgrade(url, "head")  # 0012 + 0013 again
+    migrate.upgrade(url, "head")  # 0012, 0013, 0014 again
     assert _snapshot(url, existing) == before  # every pre-existing row exactly as it was
+    added = {t: sorted(set(cols) - set(existing[t])) for t, cols in _columns(url).items() if t in existing}
+    assert {t: c for t, c in added.items() if c} == {"annx_transaction": ["updated_by"]}  # the only new column
     migrate.downgrade(url, "0011")
     assert _snapshot(url, existing) == before  # and the change is reversible
 

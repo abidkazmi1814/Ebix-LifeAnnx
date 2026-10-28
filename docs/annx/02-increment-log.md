@@ -684,3 +684,50 @@ LifeAnnx's own code is unchanged.
 | Lint | ruff clean |
 | Dev database | backed up to `annx_dev.before-phase3.db`; upgraded 0014 → 0015; seed re-run (3 products in annx-summit, summit, harbor); API on 8100 restarted; port 8000 untouched |
 | Browser (no console errors) | advisor: New life case lists the three products; LifeAnnx administrator: Products page with change and retire |
+
+## Required entries and the Validate gate (2026-10-28)
+
+User decision (replaces PD-23 for the wizard): required fields are marked, users see what is missing or invalid while
+they fill the steps, and Validate does not run until every required entry is there. Saving a partly filled step still
+works, so drafts are kept.
+
+- **One rule set, from the server:** `engine.required_fields` lists the entries `engine.completeness` requires, with
+  the same conditions (joint owner, separate annuitant, replacement or exchange, payout option, product allocations);
+  the firm's required client questions are added from the suitability evaluation. A parametrised test checks that the
+  two can never drift apart. `GET /transactions/{id}/completeness` reports required, missing and (for drafts) invalid
+  entries; `POST` checks the unsaved draft of one section while the user types, saving nothing.
+- **Validate gate:** `POST /transactions/{id}/validate` is refused (422, "Complete the required information first",
+  with the missing list) and records no run while anything required is missing. Carrier rules, firm restrictions and
+  suitability results still come from Validate, which needs complete data.
+- **Wizard:** a red * on every required field (with "(required)" for screen readers); the message under the field;
+  "Still needed in this step" above the form; the count of missing items next to each step; save errors shown at
+  their field; Validate off with "Complete the required information first (n)" and a link to each item's step.
+- **Fixed:** the Parties step had no joint-owner inputs although a joint owner type requires them, so those
+  validation errors could not be corrected; the inputs now appear when the plan's owner type is joint. A saved
+  application holding null for a person crashed the new fields (found in the browser on Henry Osei); fixed and covered
+  by a test.
+- **Changed existing tests:** three validation tests validated incomplete applications on purpose; they now complete
+  the required entries (sources, determinism) or expect the refusal (replacement case). The end-to-end workflow now
+  checks that Validate is off for a new application, then fails validation on a carrier rule (premium below the
+  minimum) for the AI explanation, before continuing as before.
+
+**Evidence:** Annx backend 295 passed (20 new in test_required_fields, 14 of them the drift guard); LifeAnnx backend 159;
+annx-web 81 at that point (3 new); LifeAnnx web 18; Annx end-to-end 9 passed 3 runs in a row under load; LifeAnnx
+end-to-end 1; browser: Henry Osei shows step counts (Parties 6, Payments 3, …), marks, messages, joint-owner fields
+and Validate off with 18 items.
+
+## Create new application on the Life dashboard (2026-10-28)
+
+- The Life Insurance dashboard header has a **Create new application** button on the right: same place, shared
+  `btn btn-primary` style and `Link` navigation as "New application" on the annuity Status of Business page. It opens
+  the life workflow (`/admin/lifeannx/new`, New life case) and is shown only to LifeAnnx roles that may create cases
+  (`case:edit`: advisors, case managers), as the annuity button is shown only with `transaction.create`. No new
+  component; dashboard figures, tables and links unchanged.
+- **Files:** `annx-web/src/platform/LifeDashboard.tsx`; tests in `annx-web/src/platform/life-capture.test.tsx` and
+  `e2e/annx-tests/life-capture.spec.ts` (the life journey now starts from this button).
+
+**Evidence:** annx-web 83 passed (2 new: button in the header with the shared style, opens the life route and not
+`/transactions/new`, dashboard still shown; hidden for roles without case:edit); Annx end-to-end 9 passed (the life
+journey clicks the button, lands on New life case, and completes a case with 0 readiness blockers); LifeAnnx web 18,
+LifeAnnx end-to-end 1; browser on the local app: flush right in the header at 1366 px, wraps under the title at
+375 px with no sideways scroll, click opens New life case, not shown to a LifeAnnx administrator.

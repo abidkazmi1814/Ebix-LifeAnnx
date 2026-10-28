@@ -12,15 +12,21 @@ const annx = {
   createLifeProduct: vi.fn(),
   reviseLifeProduct: vi.fn(),
   retireLifeProduct: vi.fn(),
+  lifeDashboard: vi.fn(),
 };
 const lifeannx = { getCase: vi.fn() };
 let role = "advisor";
-vi.mock("../auth", () => ({ useApi: () => annx }));
-vi.mock("@lifeannx/auth", () => ({ useApi: () => lifeannx, useAuth: () => ({ me: { role } }) }));
+let permissions = ["case:read", "case:edit"];
+vi.mock("../auth", () => ({ useApi: () => annx, useAuth: () => ({ platform: { tenant_name: "Summit" } }) }));
+vi.mock("@lifeannx/auth", () => ({
+  useApi: () => lifeannx,
+  useAuth: () => ({ me: { role }, can: (p: string) => permissions.includes(p) }),
+}));
 
 const { NewLifeCase } = await import("./NewLifeCase");
 const { LifeApplication } = await import("./LifeApplication");
 const { LifeProducts } = await import("./LifeProducts");
+const { LifeDashboardPage } = await import("./LifeDashboard");
 
 const PRODUCTS = [
   { id: "p1", code: "TERM-20", version: 1, name: "Level Term 20 (fictional)", carrier_name: "Example Mutual Life",
@@ -47,6 +53,7 @@ beforeEach(() => {
   Object.values(annx).forEach((f) => f.mockReset());
   lifeannx.getCase.mockReset();
   role = "advisor";
+  permissions = ["case:read", "case:edit"];
   annx.lifeProducts.mockResolvedValue(PRODUCTS);
   annx.lifeAdvisors.mockResolvedValue([{ id: "u2", name: "Jordan Lee" }]);
 });
@@ -126,6 +133,38 @@ describe("Guided life application", () => {
     at("/admin/lifeannx/cases/c1/application", <LifeApplication />, "/admin/lifeannx/cases/:caseId/application");
     expect(await screen.findByTestId("life-read-only")).toHaveTextContent("submitted");
     expect(screen.queryByRole("button", { name: "Save and continue" })).not.toBeInTheDocument();
+  });
+});
+
+describe("Create new application on the Life dashboard", () => {
+  const counts = { cases: 0, by_status: {}, open_requirements: 0, overdue_requirements: 0, cases_with_overdue: 0,
+                   open_tasks: 0, legacy_annuity_cases: 0 };
+
+  it("sits in the dashboard header and opens the life workflow, never the annuity one", async () => {
+    annx.lifeDashboard.mockResolvedValue({ scope: "mine", counts, recent: [], attention: [], legacy_annuity: [] });
+    render(
+      <MemoryRouter initialEntries={["/admin/lifeannx"]}>
+        <Routes>
+          <Route path="/admin/lifeannx" element={<LifeDashboardPage />} />
+          <Route path="/admin/lifeannx/new" element={<p>life new case</p>} />
+          <Route path="/transactions/new" element={<p>annuity new application</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const button = screen.getByRole("link", { name: "Create new application" });
+    expect(button).toHaveClass("btn", "btn-primary"); // the annuity page's button style
+    expect(button).toHaveAttribute("href", "/admin/lifeannx/new");
+    expect(await screen.findByTestId("life-tiles")).toBeInTheDocument(); // the dashboard is still there
+    await userEvent.click(button);
+    expect(await screen.findByText("life new case")).toBeInTheDocument();
+    expect(screen.queryByText("annuity new application")).not.toBeInTheDocument();
+  });
+
+  it("is not offered to LifeAnnx roles that cannot create cases", () => {
+    permissions = ["case:read"]; // e.g. a LifeAnnx administrator or reviewer
+    annx.lifeDashboard.mockResolvedValue({ scope: "all", counts, recent: [], attention: [], legacy_annuity: [] });
+    render(<MemoryRouter><LifeDashboardPage /></MemoryRouter>);
+    expect(screen.queryByRole("link", { name: "Create new application" })).not.toBeInTheDocument();
   });
 });
 

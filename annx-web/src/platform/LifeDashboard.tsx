@@ -1,6 +1,7 @@
 // Life Insurance dashboard (plan U3, D-1): figures from LifeAnnx data, life cases only. LifeAnnx's annuity cases
 // are listed apart as legacy — annuity order entry belongs to the Annuity business (Annx).
 import { Link } from "react-router-dom";
+import { useAuth as useLifeAnnxAuth } from "@lifeannx/auth";
 import { Badge, Card, Empty, ErrorBanner, StatusBadge, formatDate, useLoad } from "@lifeannx/components/ui";
 import type { LifeCaseBrief, LifeCounts } from "../api/types";
 import { useApi, useAuth } from "../auth";
@@ -70,6 +71,7 @@ function CaseTable({ rows, testId }: { rows: LifeCaseBrief[]; testId: string }) 
 export function LifeDashboardPage() {
   const api = useApi();
   const { platform } = useAuth();
+  const { can } = useLifeAnnxAuth();
   const dash = useLoad(() => api.lifeDashboard(), [api]);
   const d = dash.data;
   return (
@@ -82,7 +84,16 @@ export function LifeDashboardPage() {
             {d && <> · {d.scope === "all" ? "all cases of your organization" : "your cases"}</>}
           </div>
         </div>
-        <Badge tone="info">Life Insurance</Badge>
+        <div className="row gap">
+          <Badge tone="info">Life Insurance</Badge>
+          {/* Same place and style as "New application" on the annuity Status of Business page; opens the life
+              workflow only, for the LifeAnnx roles that may create cases (advisors, case managers). */}
+          {can("case:edit") && (
+            <Link className="btn btn-primary" to={`${LIFE_HOME}/new`} data-testid="life-new-application">
+              Create new application
+            </Link>
+          )}
+        </div>
       </div>
       <ErrorBanner error={dash.error} />
       {dash.loading && !d && <p className="muted">Loading…</p>}

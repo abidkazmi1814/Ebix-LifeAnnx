@@ -18,7 +18,10 @@ async function saveAndContinue(page: Page, nextStep: string) {
 
 test("an advisor creates a life case from the catalogue and completes it", async ({ page }) => {
   await devKey(page, "lax_dev_summit_advisor");
-  await page.getByRole("link", { name: "New case" }).click();
+  // The dashboard's "Create new application" button opens the life workflow (not the annuity one).
+  await page.getByTestId("life-new-application").click();
+  await expect(page).toHaveURL(/\/admin\/lifeannx\/new$/);
+  await expect(page.getByRole("heading", { name: "New life case" })).toBeVisible();
   await page.getByRole("radio", { name: /Level Term 20/ }).check();
   await page.getByRole("button", { name: "Create case and continue" }).click();
   await expect(page).toHaveURL(/\/admin\/lifeannx\/cases\/[^/]+\/application$/);

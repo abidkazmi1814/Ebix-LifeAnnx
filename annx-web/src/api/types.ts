@@ -573,6 +573,14 @@ export interface Finding {
   message: string;
 }
 
+/** GET/POST /transactions/{id}/completeness: what Validate waits for (user decision 2026-10-28). */
+export interface Completeness {
+  complete: boolean;
+  required: string[]; // field paths that must be entered
+  missing: Finding[]; // required entries not there yet
+  invalid: Finding[]; // entries of an unsaved draft that are not valid (code FORMAT)
+}
+
 export interface ValidationRun {
   id: string;
   data_version: number;

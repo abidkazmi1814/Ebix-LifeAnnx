@@ -11,6 +11,7 @@ from annx.transactions.router import sob_user
 from annx.validation import engine, service
 from annx.validation.documents import KINDS
 from app.core.deps import get_db
+from app.core.errors import ValidationFailed
 
 router = APIRouter(tags=["validation and documents"])
 
@@ -109,9 +110,31 @@ def _state(db: Session, p: AnnxPrincipal, tx) -> ValidationState:  # noqa: ANN00
 def validate(tx_id: str, p: AnnxPrincipal = Depends(sob_user), db: Session = Depends(get_db)) -> ValidationState:
     """Run validation (US-05): completeness, carrier rules, firm restrictions, suitability. On a pass, the documents
     are generated."""
+    report = service.completeness_report(db, transactions.get(db, p, tx_id))
+    if report["missing"]:  # user decision 2026-10-28: Validate waits for every required entry
+        raise ValidationFailed(f"Complete the required information first: {len(report['missing'])} item(s) "
+                               f"missing", {"missing": report["missing"]})
     run, _ = service.validate(db, p, tx_id)
     db.commit()
     return _state(db, p, transactions.get(db, p, tx_id))
+
+
+class CompletenessIn(BaseModel):
+    section: str
+    value: dict
+
+
+@router.get("/transactions/{tx_id}/completeness")
+def completeness(tx_id: str, p: AnnxPrincipal = Depends(sob_user), db: Session = Depends(get_db)) -> dict:
+    """Required entries of the saved application and which are still missing (nothing is saved)."""
+    return service.completeness_report(db, transactions.get(db, p, tx_id))
+
+
+@router.post("/transactions/{tx_id}/completeness")
+def completeness_of_draft(tx_id: str, body: CompletenessIn, p: AnnxPrincipal = Depends(sob_user),
+                          db: Session = Depends(get_db)) -> dict:
+    """The same for an unsaved draft of one section, checked while the user types (nothing is saved)."""
+    return service.completeness_report(db, transactions.get(db, p, tx_id), body.section, body.value)
 
 
 @router.get("/transactions/{tx_id}/validation", response_model=ValidationState)

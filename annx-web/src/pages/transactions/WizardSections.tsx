@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { Badge, Empty, useLoad } from "@lifeannx/components/ui";
-import type { TxDetail } from "../../api/types";
+import type { Finding, TxDetail } from "../../api/types";
 import { useApi } from "../../auth";
 import { label } from "../shelf/common";
 
@@ -21,7 +21,18 @@ interface Props {
   onSave: (value: unknown, next: boolean) => void;
   /** The edited section while it differs from what is saved, or null when there is nothing unsaved. */
   onDraftChange?: (unsaved: unknown | null) => void;
+  /** Required entries and messages for missing or invalid ones (from the server, user decision 2026-10-28). */
+  status?: FieldStatus;
+  /** Everything this section still needs, listed above the form. */
+  needs?: Finding[];
 }
+
+export interface FieldStatus {
+  required: Set<string>;
+  messages: Record<string, string[]>; // field path -> messages
+}
+const NO_STATUS: FieldStatus = { required: new Set(), messages: {} };
+const Status = createContext<FieldStatus>(NO_STATUS);
 
 /** One wizard section: a draft edited locally and saved as a whole. */
 export function SectionForm(props: Props) {
@@ -34,12 +45,23 @@ export function SectionForm(props: Props) {
   }, [draft]); // the form is re-created after every save (its key carries the version), which resets `saved`
   const body = renderSection(props, draft, set);
   return (
+    <Status.Provider value={props.status ?? NO_STATUS}>
     <form
       onSubmit={(e) => {
         e.preventDefault();
         props.onSave(clean(draft), true);
       }}
     >
+      {!props.readOnly && !!props.needs?.length && (
+        <div className="banner banner-warning" role="status" data-testid="section-needs">
+          <strong>Still needed in this step before you can validate:</strong>
+          <ul className="plain">
+            {props.needs.map((f, i) => (
+              <li key={i}>{f.message}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       <fieldset disabled={props.readOnly} style={{ border: "none", padding: 0, margin: 0 }}>
         {body}
         {!props.readOnly && (
@@ -54,9 +76,10 @@ export function SectionForm(props: Props) {
         )}
       </fieldset>
       <p className="small muted">
-        Saving keeps your progress; whether the application is complete is checked when you validate it (increment 6).
+        Fields marked <span className="req">*</span> are required before you can validate. Saving keeps your progress.
       </p>
     </form>
+    </Status.Provider>
   );
 }
 
@@ -71,12 +94,70 @@ export function clean(value: any): any {
   return value;
 }
 
-function Field({ label: text, children }: { label: string; children: ReactNode }) {
+/** A labelled entry; with `path`, it shows the required mark and any message for that entry. */
+function Field({ label: text, path, children }: { label: string; path?: string; children: ReactNode }) {
+  const { required, messages } = useContext(Status);
+  const msgs = path ? messages[path] : undefined;
   return (
-    <label>
-      <span>{text}</span>
+    <label className={msgs ? "field-invalid" : undefined}>
+      <span>
+        {text}
+        {path && required.has(path) && <Req />}
+      </span>
       {children}
+      {msgs && (
+        <span className="field-msg" role="alert">
+          {msgs.join("; ")}
+        </span>
+      )}
     </label>
+  );
+}
+
+function Req() {
+  return (
+    <span className="req" title="Required">
+      *<span className="sr-only"> (required)</span>
+    </span>
+  );
+}
+
+/** Messages for an entry without its own input (a list, a total). */
+function Note({ path }: { path: string }) {
+  const { messages } = useContext(Status);
+  const msgs = messages[path];
+  return msgs ? (
+    <div className="field-msg" role="alert">
+      {msgs.join("; ")}
+    </div>
+  ) : null;
+}
+
+function Heading({ text, path }: { text: string; path: string }) {
+  const { required } = useContext(Status);
+  return (
+    <h4>
+      {text}
+      {required.has(path) && <Req />}
+    </h4>
+  );
+}
+
+function Tick({ path, text, checked, onChange }: {
+  path: string;
+  text: string;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  const { required, messages } = useContext(Status);
+  return (
+    <div className={messages[path] ? "field-invalid" : undefined}>
+      <label className="small" style={{ display: "block" }}>
+        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} /> {text}
+        {required.has(path) && <Req />}
+      </label>
+      <Note path={path} />
+    </div>
   );
 }
 
@@ -95,20 +176,26 @@ function Choice({ value, options, onChange, ariaLabel }: { value: any; options: 
 
 const num = (v: string) => (v === "" ? undefined : Number(v));
 
-function PersonFields({ person = {}, onChange, prefix }: { person?: any; onChange: (p: any) => void; prefix: string }) {
+function PersonFields({ person: saved, onChange, prefix, path }: {
+  person?: any;
+  onChange: (p: any) => void;
+  prefix: string;
+  path: string;
+}) {
+  const person = saved ?? {}; // a saved application holds null for a person not entered yet
   const set = (patch: any) => onChange({ ...person, ...patch });
   return (
     <div className="form-grid">
-      <Field label={`${prefix} first name`}>
+      <Field label={`${prefix} first name`} path={`${path}.first_name`}>
         <input value={person.first_name ?? ""} maxLength={80} onChange={(e) => set({ first_name: e.target.value })} />
       </Field>
-      <Field label={`${prefix} last name`}>
+      <Field label={`${prefix} last name`} path={`${path}.last_name`}>
         <input value={person.last_name ?? ""} maxLength={80} onChange={(e) => set({ last_name: e.target.value })} />
       </Field>
-      <Field label="Date of birth">
+      <Field label="Date of birth" path={`${path}.dob`}>
         <input type="date" value={person.dob ?? ""} onChange={(e) => set({ dob: e.target.value })} />
       </Field>
-      <Field label="Tax ID (last 4 digits only)">
+      <Field label="Tax ID (last 4 digits only)" path={`${path}.tax_id_last4`}>
         <input
           inputMode="numeric"
           pattern="\d{4}"
@@ -117,10 +204,10 @@ function PersonFields({ person = {}, onChange, prefix }: { person?: any; onChang
           onChange={(e) => set({ tax_id_last4: e.target.value })}
         />
       </Field>
-      <Field label="Residence state">
+      <Field label="Residence state" path={`${path}.state`}>
         <input maxLength={2} value={person.state ?? ""} onChange={(e) => set({ state: e.target.value.toUpperCase() })} />
       </Field>
-      <Field label="Email">
+      <Field label="Email" path={`${path}.email`}>
         <input type="email" value={person.email ?? ""} onChange={(e) => set({ email: e.target.value })} />
       </Field>
     </div>
@@ -132,10 +219,10 @@ function renderSection({ tx, section }: Props, d: any, set: (patch: any) => void
     case "plan":
       return (
         <div className="form-grid">
-          <Field label="Plan type">
+          <Field label="Plan type" path="plan.plan_type">
             <Choice value={d.plan_type} options={PLAN_TYPES} onChange={(v) => set({ plan_type: v })} />
           </Field>
-          <Field label="Owner type">
+          <Field label="Owner type" path="plan.owner_type">
             <Choice value={d.owner_type} options={OWNER_TYPES} onChange={(v) => set({ owner_type: v })} />
           </Field>
         </div>
@@ -164,7 +251,14 @@ function renderSection({ tx, section }: Props, d: any, set: (patch: any) => void
       return (
         <>
           <h4>Owner</h4>
-          <PersonFields prefix="Owner" person={d.owner} onChange={(owner) => set({ owner })} />
+          <PersonFields prefix="Owner" path="parties.owner" person={d.owner} onChange={(owner) => set({ owner })} />
+          {tx.data.plan?.owner_type === "joint" && (
+            <>
+              <h4>Joint owner</h4>
+              <PersonFields prefix="Joint owner" path="parties.joint_owner" person={d.joint_owner}
+                            onChange={(joint_owner) => set({ joint_owner })} />
+            </>
+          )}
           <label className="small">
             <input
               type="checkbox"
@@ -176,18 +270,20 @@ function renderSection({ tx, section }: Props, d: any, set: (patch: any) => void
           {!sameAsOwner && (
             <>
               <h4>Annuitant</h4>
-              <PersonFields prefix="Annuitant" person={d.annuitant} onChange={(annuitant) => set({ annuitant })} />
+              <PersonFields prefix="Annuitant" path="parties.annuitant" person={d.annuitant}
+                            onChange={(annuitant) => set({ annuitant })} />
             </>
           )}
-          <h4>Beneficiaries</h4>
+          <Heading text="Beneficiaries" path="parties.beneficiaries" />
+          <Note path="parties.beneficiaries" />
           {bens.map((b, i) => {
             const setB = (patch: any) => set({ beneficiaries: bens.map((x, j) => (i === j ? { ...x, ...patch } : x)) });
             return (
               <div key={i} className="form-grid" data-testid="beneficiary">
-                <Field label="Name">
+                <Field label="Name" path={`parties.beneficiaries.${i}.name`}>
                   <input value={b.name ?? ""} onChange={(e) => setB({ name: e.target.value })} />
                 </Field>
-                <Field label="Relationship">
+                <Field label="Relationship" path={`parties.beneficiaries.${i}.relationship`}>
                   <Choice value={b.relationship} options={RELATIONSHIPS} onChange={(v) => setB({ relationship: v })} />
                 </Field>
                 <Field label="Primary or contingent">
@@ -196,12 +292,13 @@ function renderSection({ tx, section }: Props, d: any, set: (patch: any) => void
                     <option value="contingent">contingent</option>
                   </select>
                 </Field>
-                <Field label="Percent">
+                <Field label="Percent" path={`parties.beneficiaries.${i}.percent`}>
                   <input type="number" min={0} max={100} value={b.percent ?? ""} onChange={(e) => setB({ percent: num(e.target.value) })} />
                 </Field>
                 <button type="button" className="btn btn-small" onClick={() => set({ beneficiaries: bens.filter((_, j) => j !== i) })}>
                   Remove
                 </button>
+                <Note path={`parties.beneficiaries.${i}`} />
               </div>
             );
           })}
@@ -216,13 +313,13 @@ function renderSection({ tx, section }: Props, d: any, set: (patch: any) => void
       return (
         <>
           <div className="form-grid">
-            <Field label={`Premium${tx.product.premium ? ` ($${tx.product.premium.min.toLocaleString()}–$${tx.product.premium.max.toLocaleString()})` : ""}`}>
+            <Field path="payments.premium" label={`Premium${tx.product.premium ? ` ($${tx.product.premium.min.toLocaleString()}–$${tx.product.premium.max.toLocaleString()})` : ""}`}>
               <input type="number" min={0} step="0.01" value={d.premium ?? ""} onChange={(e) => set({ premium: num(e.target.value) })} />
             </Field>
-            <Field label="Payment method">
+            <Field label="Payment method" path="payments.method">
               <Choice value={d.method} options={PAYMENT_METHODS} onChange={(v) => set({ method: v })} />
             </Field>
-            <Field label="Replaces an existing policy?">
+            <Field label="Replaces an existing policy?" path="payments.is_replacement">
               <select
                 value={d.is_replacement === undefined ? "" : String(d.is_replacement)}
                 onChange={(e) => set({ is_replacement: e.target.value === "" ? undefined : e.target.value === "true" })}
@@ -233,7 +330,8 @@ function renderSection({ tx, section }: Props, d: any, set: (patch: any) => void
               </select>
             </Field>
           </div>
-          <h4>1035 exchanges and replaced policies</h4>
+          <Heading text="1035 exchanges and replaced policies" path="payments.exchanges" />
+          <Note path="payments.exchanges" />
           {ex.map((x, i) => {
             const setX = (patch: any) => set({ exchanges: ex.map((y, j) => (i === j ? { ...y, ...patch } : y)) });
             return (
@@ -294,6 +392,7 @@ function renderSection({ tx, section }: Props, d: any, set: (patch: any) => void
           <div className={`small ${total === 100 ? "muted" : "warn-text"}`} data-testid="allocation-total">
             Total {total}%
           </div>
+          <Note path="allocations.allocations" />
           <h4>Programs</h4>
           <div className="badges">
             {PROGRAMS.map((p) => (
@@ -313,10 +412,10 @@ function renderSection({ tx, section }: Props, d: any, set: (patch: any) => void
     case "payout":
       return (
         <div className="form-grid">
-          <Field label="Annuity date">
+          <Field label="Annuity date" path="payout.annuity_date">
             <input type="date" value={d.annuity_date ?? ""} onChange={(e) => set({ annuity_date: e.target.value })} />
           </Field>
-          <Field label="Payout option">
+          <Field label="Payout option" path="payout.payout_option">
             <Choice value={d.payout_option} options={PAYOUT_OPTIONS} onChange={(v) => set({ payout_option: v })} />
           </Field>
         </div>
@@ -331,12 +430,10 @@ function renderSection({ tx, section }: Props, d: any, set: (patch: any) => void
               ["replacement_notice_signed", "Replacement notice signed (if replacing a policy)"],
             ] as const
           ).map(([k, text]) => (
-            <label key={k} className="small" style={{ display: "block" }}>
-              <input type="checkbox" checked={!!d[k]} onChange={(e) => set({ [k]: e.target.checked })} /> {text}
-            </label>
+            <Tick key={k} path={`authorizations.${k}`} text={text} checked={!!d[k]} onChange={(v) => set({ [k]: v })} />
           ))}
           <div className="form-grid">
-            <Field label="Application signed on">
+            <Field label="Application signed on" path="authorizations.signed_date">
               <input type="date" value={d.signed_date ?? ""} onChange={(e) => set({ signed_date: e.target.value })} />
             </Field>
           </div>
@@ -353,13 +450,13 @@ function renderSection({ tx, section }: Props, d: any, set: (patch: any) => void
             const setP = (patch: any) => set({ producers: prods.map((x, j) => (i === j ? { ...x, ...patch } : x)) });
             return (
               <div key={i} className="form-grid" data-testid="producer">
-                <Field label="Producer">
+                <Field label="Producer" path={`producers.producers.${i}.name`}>
                   <input required value={p.name ?? ""} onChange={(e) => setP({ name: e.target.value })} />
                 </Field>
-                <Field label="Rep code">
+                <Field label="Rep code" path={`producers.producers.${i}.rep_code`}>
                   <input value={p.rep_code ?? ""} maxLength={20} onChange={(e) => setP({ rep_code: e.target.value })} />
                 </Field>
-                <Field label="Split %">
+                <Field label="Split %" path={`producers.producers.${i}.split_percent`}>
                   <input
                     type="number"
                     min={0}
@@ -376,6 +473,7 @@ function renderSection({ tx, section }: Props, d: any, set: (patch: any) => void
             );
           })}
           <div className={`small ${total === 100 ? "muted" : "warn-text"}`}>Total split {total}%</div>
+          <Note path="producers.producers" />
           <button type="button" className="btn btn-small" onClick={() => set({ producers: [...prods, { name: "", split_percent: 0 }] })}>
             Add producer
           </button>
@@ -402,6 +500,7 @@ function QuestionsSection({ tx, answers, onChange }: { tx: TxDetail; answers: Re
           <legend>
             {q.text} {q.required && <Badge tone="info">required</Badge>}
           </legend>
+          <Note path={`questions.answers.${q.code}`} />
           <div className="badges">
             {q.options.map((o) => {
               const current = answers[q.code];

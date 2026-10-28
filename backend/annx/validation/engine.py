@@ -145,6 +145,33 @@ def completeness(data: dict, product: dict, today: date) -> list[dict]:
     return errs
 
 
+def required_fields(data: dict, product: dict) -> list[str]:
+    """The entries `completeness` requires for this application, in wizard order, so the wizard can mark them before
+    they are missing (user decision 2026-10-28: required fields are marked and Validate waits for them). Kept next
+    to `completeness` with the same conditions; test_required_fields checks the two agree."""
+    plan, parties, pay = data.get("plan") or {}, data.get("parties") or {}, data.get("payments") or {}
+    out = ["plan.plan_type", "plan.owner_type",
+           *(f"parties.owner.{k}" for k in ("first_name", "last_name", "dob", "tax_id_last4", "state"))]
+    if plan.get("owner_type") == "joint":
+        out += [f"parties.joint_owner.{k}" for k in ("first_name", "last_name", "dob")]
+    if not parties.get("annuitant_same_as_owner", True):
+        out += [f"parties.annuitant.{k}" for k in ("first_name", "last_name", "dob")]
+    out.append("parties.beneficiaries")
+    out += ["payments.premium", "payments.method", "payments.is_replacement"]
+    if pay.get("is_replacement") or pay.get("method") in EXCHANGE_METHODS:
+        out.append("payments.exchanges")
+    if product.get("allocations"):
+        out.append("allocations.allocations")
+    out.append("payout.payout_option")
+    if (data.get("payout") or {}).get("payout_option") not in (None, "none_deferred"):
+        out.append("payout.annuity_date")
+    out.append("authorizations.disclosure_acknowledged")
+    if pay.get("is_replacement"):
+        out.append("authorizations.replacement_notice_signed")
+    out += ["authorizations.signed_date", "producers.producers"]
+    return out
+
+
 # ---------------------------------------------------------------------------- 1. carrier product rules
 
 

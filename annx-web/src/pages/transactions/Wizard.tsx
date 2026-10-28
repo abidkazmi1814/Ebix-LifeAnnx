@@ -1,12 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Card, ErrorBanner, formatDate, useAction, useLoad } from "@lifeannx/components/ui";
-import type { TxDetail } from "../../api/types";
+import { ApiError } from "@lifeannx/api/client";
+import type { Completeness, Finding, TxDetail } from "../../api/types";
 import { useApi, useAuth } from "../../auth";
 import { ReviewPanel } from "../review/ReviewQueue";
 import { AIPanel } from "./AIPanel";
 import { AttachmentsPanel, ValidationPanel } from "./ValidationPanel";
-import { SectionForm } from "./WizardSections";
+import { SectionForm, type FieldStatus } from "./WizardSections";
 import { TxStatusBadge, money } from "./common";
 
 /** The application wizard (FR-04). Each section is saved on its own, so progress is kept up to the last screen
@@ -22,12 +23,43 @@ export function Wizard() {
   // Unsaved edits in the open section (PRD gap assessment FR-009, EC-04): asked about before moving on.
   const [unsaved, setUnsaved] = useState<unknown | null>(null);
   const [leavingTo, setLeavingTo] = useState<string | null>(null);
+  // What Validate waits for (user decision 2026-10-28): the saved application's report, and a live one for the
+  // open step's unsaved draft, both from the server so the marks match the validation rules exactly.
+  const report = useLoad(
+    () => (tx.data ? api.completeness(id) : Promise.resolve(null)),
+    [api, id, tx.data?.data_version, tick],
+  );
+  const [live, setLive] = useState<{ section: string; report: Completeness } | null>(null);
   const action = useAction();
   const t = tx.data;
 
   useEffect(() => {
     if (t && section === null) setSection(t.last_section);
   }, [t, section]);
+
+  useEffect(() => {
+    if (unsaved === null || !section) {
+      setLive(null);
+      return;
+    }
+    const timer = setTimeout(() => {
+      api
+        .checkDraft(id, section, unsaved)
+        .then((r) => setLive({ section, report: r }))
+        .catch(() => setLive(null)); // the saved report still shows
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [api, id, section, unsaved]);
+
+  const effective = live?.section === section ? live.report : report.data ?? null;
+  const status = useMemo<FieldStatus>(() => {
+    const messages: Record<string, string[]> = {};
+    const add = (field: string, message: string) => (messages[field] = [...(messages[field] ?? []), message]);
+    for (const f of [...(effective?.missing ?? []), ...(effective?.invalid ?? [])]) add(f.field, f.message);
+    const saveErrors = action.error instanceof ApiError ? (action.error.details?.errors as Finding[] | undefined) : undefined;
+    for (const e of saveErrors ?? []) add(e.field, e.message);
+    return { required: new Set(effective?.required ?? []), messages };
+  }, [effective, action.error]);
 
   useEffect(() => {
     if (unsaved === null) return; // refresh, close or typed address: the browser asks before leaving
@@ -119,6 +151,11 @@ export function Wizard() {
                   onClick={() => goTo(s.id)}
                 >
                   <span className="wizard-num">{s.saved ? "✓" : i + 1}</span> {s.label}
+                  {missingIn(report.data, s.id) > 0 && (
+                    <span className="step-missing" title="Required entries still missing">
+                      {missingIn(report.data, s.id)}
+                    </span>
+                  )}
                 </button>
               </li>
             ))}
@@ -174,12 +211,16 @@ export function Wizard() {
             busy={action.busy}
             onSave={(value, next) => void save(value, next)}
             onDraftChange={setUnsaved}
+            status={status}
+            needs={[...(effective?.missing ?? []), ...(effective?.invalid ?? [])].filter((f) => f.section === current.id)}
           />
         </Card>
       </div>
       <div className="grid-2">
         <ValidationPanel
           tx={t}
+          completeness={report.data ?? null}
+          sectionLabel={(s) => t.sections.find((x) => x.id === s)?.label ?? s}
           onGoTo={(s) => goTo(s)}
           onValidated={() => setTick((n) => n + 1)}
           onSubmitted={() => void tx.reload().then(() => setTick((n) => n + 1))}
@@ -204,6 +245,9 @@ export function Wizard() {
     </div>
   );
 }
+
+const missingIn = (r: Completeness | null | undefined, section: string) =>
+  (r?.missing ?? []).filter((f) => f.section === section).length;
 
 const ATTEMPT_LABEL: Record<string, string> = {
   submit: "Submission",

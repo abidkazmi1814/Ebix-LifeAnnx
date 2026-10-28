@@ -41,16 +41,11 @@ test("a rep takes a new application from product choice to transmission", async 
   await offered.locator("li", { hasText: "EAC-FIA-7 Horizon Index 7" }).getByRole("button", { name: "Start application" }).click();
   await expect(page.getByTestId("wizard-section")).toContainText("Plan");
 
-  // 2. First validation fails; the errors are explained by AI and the explanation is accepted (US-05, US-06).
-  await page.getByTestId("validation").getByRole("button", { name: "Validate" }).click();
-  await expect(page.getByTestId("validation-result")).toContainText("failed");
-  await expect(page.getByTestId("submit-state")).toContainText("Not ready to submit");
-  const ai = page.getByTestId("ai-nigo_explanation");
-  await ai.getByRole("button", { name: "Ask AI" }).click();
-  await expect(ai.getByTestId("ai-label")).toContainText("AI-generated");
-  await expect(ai.getByTestId("ai-items")).toContainText("APP-REQ-PLAN-PLAN_TYPE");
-  await ai.getByRole("button", { name: "Accept" }).click();
-  await expect(ai.getByTestId("disposition")).toContainText("Accepted by Alex Rivera");
+  // 2. Validate waits for the required entries (user decision 2026-10-28): it is off and lists what is missing.
+  const validateButton = page.getByTestId("validation").getByRole("button", { name: "Validate" });
+  await expect(validateButton).toBeDisabled();
+  await expect(page.getByTestId("validate-blocked")).toContainText("Plan type is required");
+  await expect(page.getByTestId("section-needs")).toContainText("Plan type is required");
 
   // 3. Complete the wizard (progress is saved per section).
   await section(page, "Plan");
@@ -72,7 +67,7 @@ test("a rep takes a new application from product choice to transmission", async 
   await save(page);
 
   await section(page, "Payments");
-  await page.getByLabel(/^Premium/).fill("50000");
+  await page.getByLabel(/^Premium/).fill("1000"); // below the product minimum: a carrier rule fails at validation
   await page.getByLabel("Payment method").selectOption("check");
   await page.getByLabel("Replaces an existing policy?").selectOption("false");
   await save(page);
@@ -101,6 +96,22 @@ test("a rep takes a new application from product choice to transmission", async 
   await page.getByLabel("Requirement").selectOption("CLIENT_ID");
   await page.getByLabel("File").setInputFiles({ name: "client-id.pdf", mimeType: "application/pdf", buffer: PDF });
   await expect(page.getByTestId("requirements")).toContainText("complete");
+
+  // 3b. Everything required is there, so Validate runs; the carrier rule fails, AI explains it, and the explanation
+  // is accepted (US-05, US-06). The rep then corrects the premium.
+  await expect(page.getByTestId("validate-blocked")).toHaveCount(0);
+  await validateButton.click();
+  await expect(page.getByTestId("validation-result")).toContainText("failed");
+  await expect(page.getByTestId("submit-state")).toContainText("Not ready to submit");
+  const ai = page.getByTestId("ai-nigo_explanation");
+  await ai.getByRole("button", { name: "Ask AI" }).click();
+  await expect(ai.getByTestId("ai-label")).toContainText("AI-generated");
+  await expect(ai.getByTestId("ai-items")).toContainText("PROD-PREM-MIN");
+  await ai.getByRole("button", { name: "Accept" }).click();
+  await expect(ai.getByTestId("disposition")).toContainText("Accepted by Alex Rivera");
+  await section(page, "Payments");
+  await page.getByLabel(/^Premium/).fill("50000");
+  await save(page);
 
   // 4. Validation passes: documents are generated; submit gives a confirmation number (US-07).
   await page.getByTestId("validation").getByRole("button", { name: "Validate" }).click();

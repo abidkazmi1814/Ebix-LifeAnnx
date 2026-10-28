@@ -2,6 +2,7 @@ import { ApiError } from "@lifeannx/api/client";
 import type {
   ActionInfo,
   AnnxMe,
+  Completeness,
   LifeCaseCreated,
   LifeDashboard,
   LifeProduct,
@@ -215,6 +216,9 @@ export class AnnxClient {
     this.get<{ questions: TxQuestion[]; facts: Record<string, unknown> }>(`/transactions/${id}/questions`);
   getSetting = <T,>(key: string) => this.get<{ key: string; value: T | null }>(`/me/settings/${key}`);
   validate = (id: string) => this.post<ValidationState>(`/transactions/${id}/validate`);
+  completeness = (id: string) => this.get<Completeness>(`/transactions/${id}/completeness`);
+  checkDraft = (id: string, section: string, value: unknown) =>
+    this.post<Completeness>(`/transactions/${id}/completeness`, { section, value });
   validationState = (id: string) => this.get<ValidationState>(`/transactions/${id}/validation`);
   attachments = (id: string) => this.get<TxAttachments>(`/transactions/${id}/attachments`);
   addAttachment = (id: string, file: File, requirement?: string) => {

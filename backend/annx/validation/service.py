@@ -4,6 +4,7 @@
 
 import hashlib
 import json
+from types import SimpleNamespace
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -15,6 +16,7 @@ from annx.shelf import restrictions as rst
 from annx.shelf import service as shelf
 from annx.shelf.models import ShelfState
 from annx.suitability import service as suitability
+from annx.transactions import sections
 from annx.transactions import service as transactions
 from annx.transactions.models import Transaction, TxStatus
 from annx.validation import documents, engine
@@ -58,6 +60,30 @@ def shelf_findings(db: Session, tx: Transaction) -> list[dict]:
     return [engine.finding("SHELF-OFF", "firm_restriction", "application.product",
                            f"{tx.carrier_product_code} {tx.product_name} is no longer switched on for this business "
                            f"unit in {tx.environment}; the firm switched it off after this application was started")]
+
+
+def completeness_report(db: Session, tx: Transaction, section: str | None = None, value: dict | None = None) -> dict:
+    """What the application still needs before it can be validated: required entries (completeness rules and the
+    client questions the firm requires), and, for a draft of one section, entries that are not valid. Nothing is
+    saved or recorded; with `section` and `value` the unsaved draft of that section is checked in place."""
+    data, invalid = dict(tx.data or {}), []
+    if section is not None:
+        try:
+            data[section] = sections.clean(section, value or {})
+        except ValidationFailed as exc:
+            invalid = [engine.finding("FORMAT", "application", e["field"], e["message"])
+                       for e in (exc.details or {}).get("errors", [])] or [
+                engine.finding("FORMAT", "application", section, str(exc))]
+    definition = _product(db, tx).definition or {}
+    on = utcnow().date()
+    missing = engine.completeness(data, definition, on)
+    draft = SimpleNamespace(data=data, transaction_type=tx.transaction_type, product_type=tx.product_type,
+                            carrier_product_code=tx.carrier_product_code, state=tx.state)
+    answers = (data.get("questions") or {}).get("answers") or {}
+    result, _ = suitability.evaluate(db, tx.tenant_id, transactions.facts(draft, on), answers)
+    missing += engine.suitability_findings(result)[0]  # required client questions not answered
+    required = engine.required_fields(data, definition) + [f"questions.answers.{c}" for c in result.required]
+    return {"complete": not missing and not invalid, "required": required, "missing": missing, "invalid": invalid}
 
 
 def evaluate(db: Session, tx: Transaction) -> dict:

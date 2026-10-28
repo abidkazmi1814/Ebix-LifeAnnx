@@ -115,7 +115,7 @@ def test_sources_in_order_with_fields(client):
                                          "tax_id_last4": "1234", "state": "CA"},
                                "beneficiaries": [{"name": "X", "relationship": "child", "percent": 100}]},
                       payments={"premium": 20000, "method": "check", "is_replacement": False},
-                      questions={"answers": {"RISK_TOLERANCE": "aggressive"}})
+                      questions={"answers": {**LOW, "SENIOR_REVIEW": "yes"}})  # asked from age 75
     s = _validate(client, tx_id)["latest"]
     sources = [e["source"] for e in s["errors"]]
     assert sources == sorted(sources, key=["application", "carrier_profile", "firm_restriction", "suitability"].index)
@@ -125,8 +125,7 @@ def test_sources_in_order_with_fields(client):
     assert by_code["RST-AGES"]["message"].startswith("owner age 81") or by_code["RST-AGES"]["message"].startswith(
         "owner age 82")
     assert by_code["RST-PLAN"]["field"] == "plan.plan_type"
-    assert by_code["SUIT-TIME_HORIZON-REQ"]["field"] == "questions.answers.TIME_HORIZON"
-    assert not s["passed"]
+    assert not s["passed"]  # missing required entries are refused before validation (test_required_fields)
 
 
 def test_warnings_do_not_block(client):
@@ -141,8 +140,9 @@ def test_auto_fail_marks_review_required(client):
     answers = {**LOW, "IS_REPLACEMENT": "yes", "SURRENDER_CHARGE": "yes"}
     tx_id = _complete(client, questions={"answers": answers},
                       payments={"premium": 50000, "method": "check", "is_replacement": True})
-    s = _validate(client, tx_id)["latest"]
-    assert _codes(s["errors"]) == ["APP-EXCHANGE-DETAILS", "APP-REPLACEMENT-NOTICE"]
+    refused = client.post(f"{API}/transactions/{tx_id}/validate", headers=auth("rep"))
+    assert refused.status_code == 422  # Validate waits for the replacement's required entries
+    assert _codes(refused.json()["error"]["details"]["missing"]) == ["APP-EXCHANGE-DETAILS", "APP-REPLACEMENT-NOTICE"]
     _save(client, tx_id, "payments", {"premium": 50000, "method": "check", "is_replacement": True,
                                       "exchanges": [{"company": "Old Life", "policy_number": "P-1"}]})
     _save(client, tx_id, "authorizations", {"disclosure_acknowledged": True, "replacement_notice_signed": True,
@@ -173,8 +173,10 @@ def test_future_restriction_not_applied(client):
 
 def test_determinism(client):
     """AC-VAL-09 / BR-VAL-05."""
-    tx_id = _complete(client, questions={"answers": {"RISK_TOLERANCE": "moderate"}})
+    tx_id = _complete(client, questions={"answers": {**LOW, "RISK_TOLERANCE": "moderate"}},
+                      payments={"premium": 1000, "method": "check", "is_replacement": False})
     a, b = _validate(client, tx_id)["latest"], _validate(client, tx_id)["latest"]
+    assert a["errors"]  # a premium below the product minimum
     for key in ("passed", "errors", "warnings", "suitability_score", "review_required", "review", "rule_versions",
                 "facts_hash"):
         assert a[key] == b[key]

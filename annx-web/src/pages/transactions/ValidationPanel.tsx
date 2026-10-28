@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Badge, Card, Empty, ErrorBanner, formatDate, useAction, useLoad } from "@lifeannx/components/ui";
-import type { Finding, SubmitResult, TxAttachments, TxDetail, ValidationRun, ValidationState } from "../../api/types";
+import type {
+  Completeness,
+  Finding,
+  SubmitResult,
+  TxAttachments,
+  TxDetail,
+  ValidationRun,
+  ValidationState,
+} from "../../api/types";
 import { useApi } from "../../auth";
 
 export const SOURCE_LABEL: Record<string, string> = {
@@ -16,12 +24,17 @@ export function ValidationPanel({
   tx,
   onGoTo,
   onValidated,
+  completeness,
+  sectionLabel = (s) => s,
   onSubmitted,
 }: {
   tx: TxDetail;
   onGoTo: (section: string) => void;
   onValidated: () => void;
   onSubmitted: (r: SubmitResult) => void;
+  /** What Validate waits for; Validate stays off until nothing required is missing. */
+  completeness?: Completeness | null;
+  sectionLabel?: (section: string) => string;
 }) {
   const api = useApi();
   const submitKey = useRef(crypto.randomUUID()); // a double click submits once (BR-SUB-05)
@@ -42,13 +55,34 @@ export function ValidationPanel({
       testId="validation"
       actions={
         tx.actions.includes("validate") && (
-          <button className="btn btn-primary" disabled={action.busy} onClick={() => void validate()}>
+          <button
+            className="btn btn-primary"
+            disabled={action.busy || (!!completeness && !completeness.complete)}
+            title={completeness && !completeness.complete ? "Complete the required information first" : undefined}
+            onClick={() => void validate()}
+          >
             Validate
           </button>
         )
       }
     >
       <ErrorBanner error={state.error ?? action.error} />
+      {completeness && !completeness.complete && tx.actions.includes("validate") && (
+        <div className="banner banner-warning" data-testid="validate-blocked">
+          <strong>Complete the required information first ({completeness.missing.length}).</strong> Validate is
+          available once every required entry is there:
+          <ul className="plain small">
+            {completeness.missing.map((f, i) => (
+              <li key={i}>
+                <button className="link-btn" onClick={() => onGoTo(f.section)}>
+                  {sectionLabel(f.section)}
+                </button>
+                : {f.message}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {s && <ValidationResult state={s} onGoTo={onGoTo} />}
       {s?.can_submit && tx.actions.includes("submit") && (
         <div className="row gap action-bar">

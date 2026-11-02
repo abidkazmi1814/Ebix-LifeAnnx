@@ -101,14 +101,16 @@ def test_only_active_catalogue_products_and_lifeannx_create_rules(client):
     client.post(f"{API}/life-products/TERM-30/retire", headers=lax("summit_admin"))
     assert client.post(f"{API}/life-cases", json={"product_code": "TERM-30"},
                        headers=lax("summit_advisor")).status_code == 422
-    # LifeAnnx's own rules: an admin cannot create cases; a case manager must name the advisor.
+    # LifeAnnx's own rules: a reviewer cannot create cases; anyone who is not the advisor names the advisor.
     assert client.post(f"{API}/life-cases", json={"product_code": "TERM-20"},
-                       headers=lax("summit_admin")).status_code == 403
-    assert client.post(f"{API}/life-cases", json={"product_code": "TERM-20"},
-                       headers=lax("summit_cm")).status_code == 422
+                       headers=lax("summit_reviewer")).status_code == 403
+    for who in ("summit_cm", "summit_admin"):  # administrators hold every permission (2026-10-28)
+        assert client.post(f"{API}/life-cases", json={"product_code": "TERM-20"},
+                           headers=lax(who)).status_code == 422
     advisors = client.get(f"{API}/life-advisors", headers=lax("summit_cm")).json()
     assert [a["name"] for a in advisors] == ["Alex Rivera", "Jordan Lee"]
     assert _new_case(client, "summit_cm", advisor_user_id=advisors[1]["id"])["created"]
+    assert _new_case(client, "summit_admin", advisor_user_id=advisors[0]["id"])["created"]
 
 
 def test_illustrated_product_carries_its_illustration_version(client):

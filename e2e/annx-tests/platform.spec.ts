@@ -21,8 +21,8 @@ test("an admin signs in once, opens each business and switches without signing i
   // AC-2: Business Selection shows both businesses.
   await expect(page).toHaveURL(/\/admin\/business-selection$/);
   await expect(page.getByRole("heading", { name: "Select Your Business" })).toBeVisible();
-  await expect(page.getByTestId("business-card-life")).toContainText("LifeAnnx");
-  await expect(page.getByTestId("business-card-annuity")).toContainText("Annx");
+  await expect(page.getByTestId("business-card-life")).toContainText("LifeAnnx – Life Insurance Platform");
+  await expect(page.getByTestId("business-card-annuity")).toContainText("Annx – Annuity Business Platform");
   await expect(page.getByTestId("business-counts-life")).toContainText("2 Life cases");
   const token = await page.evaluate(() => sessionStorage.getItem("annx.apiKey"));
   expect(token).toMatch(/^annx_s_/);

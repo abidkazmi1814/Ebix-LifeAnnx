@@ -19,6 +19,16 @@ define.
 > are settled. **Product scope is decided (DEC-01, 2026-10-27): LifeAnnx is the annuity order-entry platform
 > described in the Platform Specification.**
 
+## Product naming
+
+- **LifeAnnx** is the Life Insurance platform; **Annx** is the Annuity business platform. Both run on the unified
+  Ebix LifeAnnx platform. All screens, code, APIs and data use these names.
+- **AnnuityNet** and **LifeSpeed** are legacy product names, owned by Zinnia since its 2024 purchase of Ebix's North
+  American life and annuity assets. They appear in these documents only where they identify a source document or
+  record a decision about one (for example *Annx Platform Specification (AnnuityNet4 Baseline)*, G-01, A-01). Those
+  references are kept as written so the provenance stays accurate, and they are **flagged for legal review**
+  (freedom to operate). Do not use the legacy names for LifeAnnx or Annx.
+
 ## Documents in this specification
 
 | # | Document | What it answers |

@@ -78,9 +78,9 @@ describe("business selection (unified platform)", () => {
     expect(screen.getByRole("heading", { name: "Welcome to Ebix LifeAnnx" })).toBeInTheDocument();
     expect(window.location.pathname).toBe("/admin/business-selection");
     expect(screen.getByTestId("business-card-life")).toHaveAttribute("href", "/admin/lifeannx");
-    expect(screen.getByTestId("business-card-life")).toHaveTextContent("LifeAnnx");
+    expect(screen.getByTestId("business-card-life")).toHaveTextContent("LifeAnnx – Life Insurance Platform");
     expect(screen.getByTestId("business-card-annuity")).toHaveAttribute("href", "/admin/annx");
-    expect(screen.getByTestId("business-card-annuity")).toHaveTextContent("Annx");
+    expect(screen.getByTestId("business-card-annuity")).toHaveTextContent("Annx – Annuity Business Platform");
   });
 
   it("opens each business from its card and switches between them without signing in again", async () => {

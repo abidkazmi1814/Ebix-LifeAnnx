@@ -50,12 +50,10 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Perm]] = {
             Perm.AI_REQUEST, Perm.AI_DISPOSE, Perm.AUDIT_READ,
         }
     ),
-    _AD: frozenset(
-        {
-            Perm.CASE_READ, Perm.CASE_READ_ALL, Perm.TASK_MANAGE, Perm.RULES_RUN, Perm.RULESET_VIEW,
-            Perm.RULESET_MANAGE, Perm.INTEGRATION_WRITE, Perm.AUDIT_READ, Perm.USER_READ,
-        }
-    ),
+    # Administrators hold every permission (user decision 2026-10-28: full administrative access for inspection,
+    # QA and support). Separation of duties still applies to them in the services: a rule set is activated by a
+    # different admin than its creator (four-eyes), and nobody decides a review they submitted.
+    _AD: frozenset(Perm),
 }
 
 

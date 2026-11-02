@@ -60,7 +60,7 @@ export function LoginPage() {
   }
 
   return (
-    <AuthLayout>
+    <AuthLayout hero={<LoginHero />}>
       <div className="auth-card">
         <h1>Sign in</h1>
         <p className="muted">to your {PRODUCT_NAME} account</p>
@@ -173,6 +173,17 @@ export function LoginPage() {
         {c?.developer_keys && <DeveloperSignIn />}
       </div>
     </AuthLayout>
+  );
+}
+
+/** The tagline banner shown in the brand panel under the product name, on the sign-in page only. */
+function LoginHero() {
+  return (
+    <section className="auth-hero" aria-label={`${PRODUCT_NAME} tagline`} data-testid="login-hero">
+      <p className="auth-hero-line">Simplifying Insurance.</p>
+      <p className="auth-hero-line">Accelerating Business.</p>
+      <p className="auth-hero-sub">Digital AI Life Insurance &amp; Annuity Solutions</p>
+    </section>
   );
 }
 

@@ -7,6 +7,7 @@ export interface BusinessInfo {
   id: BusinessId;
   name: string; // the business
   product: string; // the application that runs it
+  title: string; // what the product is, shown after its name on the selection page
   home: string;
   summary: string;
 }
@@ -22,6 +23,7 @@ export const BUSINESSES: Record<BusinessId, BusinessInfo> = {
     id: "life",
     name: "Life Insurance",
     product: "LifeAnnx",
+    title: "Life Insurance Platform",
     home: LIFE_HOME,
     summary: "Life new-business cases: requirements, NIGO readiness checks, best-interest reviews and AI explanations.",
   },
@@ -29,6 +31,7 @@ export const BUSINESSES: Record<BusinessId, BusinessInfo> = {
     id: "annuity",
     name: "Annuity",
     product: "Annx",
+    title: "Annuity Business Platform",
     home: ANNUITY_HOME,
     summary: "Annuity products and shelf, suitability, applications, review, transmission and audit.",
   },

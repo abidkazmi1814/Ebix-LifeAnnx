@@ -99,6 +99,13 @@ tr.selected td { background: var(--info-bg); }
 .auth-brand-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .brand-logo { height: 44px; width: auto; background: #fff; border-radius: 6px; padding: 6px 10px; }
 .brand-logo-sm { height: 22px; width: auto; vertical-align: middle; margin-right: 6px; }
+/* The logo has a transparent background and dark lettering: it sits straight on the light page; dark mode adds a white tile. */
+.auth-stack { width: 100%; max-width: 420px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.auth-stack > .auth-card { align-self: stretch; }
+.auth-logo { height: 72px; background: none; padding: 0; }
+@media (prefers-color-scheme: dark) {
+  .auth-logo, .brand-logo-sm { background: #fff; border-radius: 6px; padding: 4px 8px; }
+}
 .auth-product { font-size: 26px; font-weight: 700; letter-spacing: 0.01em; }
 .auth-brand-body h2 { font-size: 28px; line-height: 1.25; margin: 0 0 10px; color: #fff; }
 .auth-brand-body p { margin: 0 0 18px; color: rgba(255, 255, 255, 0.85); max-width: 420px; }
@@ -111,6 +118,10 @@ tr.selected td { background: var(--info-bg); }
   width: 100%; max-width: 420px; background: var(--surface); border: 1px solid var(--border);
   border-radius: 12px; padding: 32px; box-shadow: 0 8px 30px rgba(16, 24, 40, 0.08);
 }
+.auth-hero { flex-basis: 100%; color: #fff; }
+.auth-hero p { margin: 0; }
+.auth-hero .auth-hero-line { font-size: 17px; font-weight: 700; line-height: 1.6; }
+.auth-hero .auth-hero-sub { font-size: 13px; margin-top: 6px; color: rgba(255, 255, 255, 0.92); }
 .auth-card h1 { margin: 0 0 4px; font-size: 24px; }
 .auth-card > p.muted { margin-top: 0; }
 .auth-card .banner { margin: 12px 0; }

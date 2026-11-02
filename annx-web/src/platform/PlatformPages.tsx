@@ -42,8 +42,9 @@ export function BusinessSelection() {
           const b = BUSINESSES[id];
           return (
             <Link key={id} to={b.home} className="card business-card" data-testid={`business-card-${id}`}>
-              <span className="business-card-name">{b.name}</span>
-              <span className="business-card-product">{b.product}</span>
+              <span className="business-card-name">
+                {b.product} – {b.title}
+              </span>
               <span className="muted small">{b.summary}</span>
               <span className="business-card-counts" data-testid={`business-counts-${id}`}>
                 {cardCounts(id, overview.data).map((c) => (

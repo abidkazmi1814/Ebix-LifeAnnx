@@ -12,16 +12,17 @@ export function BrandLogo({ className = "brand-logo" }: { className?: string }) 
   return <img className={className} src={SOURCES[i]} alt="Ebix" onError={() => setI(i + 1)} data-testid="brand-logo" />;
 }
 
-/** Split layout for the signed-out pages: brand panel and a form panel; stacks on small screens. */
-export function AuthLayout({ children }: { children: ReactNode }) {
+/** Split layout for the signed-out pages: brand panel and a form panel (logo above the form); stacks on small screens.
+ * An optional hero banner sits under the product name. */
+export function AuthLayout({ children, hero }: { children: ReactNode; hero?: ReactNode }) {
   return (
     <div className="auth-page">
       <aside className="auth-brand" aria-label={PRODUCT_NAME}>
         <div className="auth-brand-top">
-          <BrandLogo />
           <div className="auth-product" data-testid="product-name">
             {PRODUCT_NAME}
           </div>
+          {hero}
         </div>
         <div className="auth-brand-body">
           <h2>Life &amp; annuity order entry</h2>
@@ -34,7 +35,12 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         </div>
         <div className="auth-brand-foot">Development environment · synthetic data only</div>
       </aside>
-      <main className="auth-main">{children}</main>
+      <main className="auth-main">
+        <div className="auth-stack">
+          <BrandLogo className="brand-logo auth-logo" />
+          {children}
+        </div>
+      </main>
     </div>
   );
 }

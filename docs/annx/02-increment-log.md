@@ -731,3 +731,34 @@ and Validate off with 18 items.
 journey clicks the button, lands on New life case, and completes a case with 0 readiness blockers); LifeAnnx web 18,
 LifeAnnx end-to-end 1; browser on the local app: flush right in the header at 1366 px, wraps under the title at
 375 px with no sideways scroll, click opens New life case, not shown to a LifeAnnx administrator.
+
+## Full administrator access (2026-10-28)
+
+User decisions: administrators get every life permission through LifeAnnx's own role table (one model for the
+server and the screens); separation of duties still binds administrators; annuity carrier and platform screens stay
+behind organization boundaries and are tested with separate QA administrator accounts.
+
+- **Inspection:** the LifeAnnx administrator lacked 7 of 16 permissions (case edit, submit, submit override, review
+  edit, review decide, AI request, AI dispose), so the server refused those actions and the screens hid their buttons
+  (for example Create new application, Submit case). Server checks and the screens' permission list both read
+  `ROLE_PERMISSIONS`. On the annuity side the administrator account already holds all 20 actions a distributor can
+  have; the 6 others are carrier or platform actions (organization boundaries, not role restrictions).
+- **Change (LifeAnnx code, approved):** `ROLE_PERMISSIONS[admin] = frozenset(Perm)` in
+  `backend/app/modules/identity/permissions.py`. Other roles are unchanged.
+- **Kept:** four-eyes rule-set activation (a different admin activates) and no deciding a review you submitted; the
+  life-case rule that someone other than the advisor names the advisor; organization and tenant isolation; business
+  access per user; authentication. No secrets are shown.
+- **Tests changed:** LifeAnnx `test_ai_api` (an admin may now request AI) and `test_review` (an admin may decide a
+  review), Annx `test_life_capture` (an admin creates a life case once an advisor is named; a reviewer is refused).
+  New: LifeAnnx `test_admin_access` (admin holds every permission; advisor, case manager and reviewer keep exactly
+  their previous sets; `/api/v1/me` lists all 16 for an admin) and a test that an admin cannot decide a review they
+  submitted.
+- **Not done yet (waiting for approval and a password choice):** QA administrator accounts in the carrier and
+  platform organizations.
+- **Note:** the standalone LifeAnnx server on port 8000 runs the same code and gets the change at its next restart;
+  it was not restarted.
+
+**Evidence:** LifeAnnx backend 163 passed (4 new); Annx backend 295 passed; annx-web 83; LifeAnnx web 18; Annx
+end-to-end 9; LifeAnnx end-to-end 1; live API on 8100: `/api/v1/me` for an admin lists 16 permissions; browser (local
+app, LifeAnnx administrator): Create new application on the dashboard, menu with New case and Products, Submit case
+on a case page, no console errors.

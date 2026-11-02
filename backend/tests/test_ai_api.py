@@ -96,7 +96,8 @@ def test_accept_and_dismiss_rules(client):
 def test_job_permissions_and_scoping(client):
     run = _check(client, "AN-2088")
     body = {"task": "nigo_explain", "case_id": run["case_id"]}
-    assert client.post(f"{API}/ai/jobs", json=body, headers=auth("summit_admin")).status_code == 403
+    # Administrators hold every permission (2026-10-28), so an admin may ask for an explanation.
+    assert client.post(f"{API}/ai/jobs", json=body, headers=auth("summit_admin")).status_code == 202
     assert client.post(f"{API}/ai/jobs", json=body, headers=auth("summit_advisor")).status_code == 404
     assert client.post(f"{API}/ai/jobs", json=body, headers=auth("harbor_cm")).status_code == 404
     job = _job(client, "nigo_explain", run["case_id"], who="summit_advisor2")

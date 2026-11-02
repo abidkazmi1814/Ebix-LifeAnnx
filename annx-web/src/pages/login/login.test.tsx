@@ -47,6 +47,9 @@ describe("LoginPage", () => {
     renderLogin();
     expect(screen.getByTestId("product-name")).toHaveTextContent("Ebix LifeAnnx");
     expect(screen.getByTestId("brand-logo")).toHaveAttribute("src", "/brand/ebix-logo.svg");
+    expect(screen.getByTestId("login-hero")).toHaveTextContent(
+      "Simplifying Insurance.Accelerating Business.Digital AI Life Insurance & Annuity Solutions",
+    );
     expect(screen.getByLabelText("Email address")).toHaveAttribute("type", "email");
     expect(screen.getByLabelText("Password")).toHaveAttribute("type", "password");
     expect(screen.getByRole("link", { name: "Forgot password?" })).toHaveAttribute("href", "/forgot-password");

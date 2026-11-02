@@ -133,11 +133,27 @@ def test_approve_with_open_blockers_requires_override(client, db):
                        headers=auth("summit_reviewer")).status_code == 409
 
 
-def test_only_reviewers_decide(client):
+def test_only_reviewers_and_administrators_decide(client):
     rid = _review(client)["id"]
     body = {"action": "return", "reason": "Please expand the rationale"}
-    for who in ("summit_advisor2", "summit_cm", "summit_admin"):
+    for who in ("summit_advisor2", "summit_cm"):
         assert client.post(f"{API}/bi-reviews/{rid}/decision", json=body, headers=auth(who)).status_code == 403
+    # Administrators hold every permission (2026-10-28).
+    r = client.post(f"{API}/bi-reviews/{rid}/decision", json=body, headers=auth("summit_admin"))
+    assert r.status_code == 200 and r.json()["status"] == "returned"
+
+
+def test_nobody_decides_a_review_they_submitted_not_even_an_administrator(client, db, seed):
+    """Separation of duties survives full administrator access."""
+    from app.modules.review.models import BestInterestReview
+
+    rid = _review(client)["id"]
+    review = db.get(BestInterestReview, rid)
+    review.submitted_by = seed.users["lax_dev_summit_admin"].id  # as if the admin had submitted it
+    db.commit()
+    r = client.post(f"{API}/bi-reviews/{rid}/decision", json={"action": "return", "reason": "x"},
+                    headers=auth("summit_admin"))
+    assert r.status_code == 403 and "own review" in r.json()["error"]["message"]
 
 
 def test_return_fix_resubmit_approve_without_override(client):

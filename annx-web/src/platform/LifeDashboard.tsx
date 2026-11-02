@@ -87,7 +87,7 @@ export function LifeDashboardPage() {
         <div className="row gap">
           <Badge tone="info">Life Insurance</Badge>
           {/* Same place and style as "New application" on the annuity Status of Business page; opens the life
-              workflow only, for the LifeAnnx roles that may create cases (advisors, case managers). */}
+              workflow only, for the LifeAnnx roles that may create cases (advisors, case managers, administrators). */}
           {can("case:edit") && (
             <Link className="btn btn-primary" to={`${LIFE_HOME}/new`} data-testid="life-new-application">
               Create new application

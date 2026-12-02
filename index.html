@@ -1,0 +1,1310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ebix LifeAnnx Prototype</title>
+<style>
+:root{
+  --bg:#f6f7f9;--surface:#fff;--text:#1b1f24;--muted:#5d6673;--border:#e2e5ea;
+  --primary:#1f5eff;--primary-ink:#fff;--navy:#0b2a5b;
+  --danger:#c4320a;--danger-bg:#fef3f2;--warning:#b54708;--warning-bg:#fffaeb;
+  --success:#067647;--success-bg:#ecfdf3;--info:#175cd3;--info-bg:#eff8ff;--ai:#6941c6;--ai-bg:#f9f5ff;
+  --radius:10px;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+a{color:var(--primary);text-decoration:none}a:hover{text-decoration:underline}
+h1{font-size:22px;margin:0}h2{font-size:16px;margin:0}h3{font-size:14px;margin:0}
+p{margin:0 0 8px}
+.proto-strip{background:#fffaeb;color:#7a3b06;border-bottom:1px solid #fde7b0;font-size:12px;text-align:center;padding:5px 12px}
+.btn{font:inherit;border:1px solid var(--border);background:var(--surface);color:var(--text);padding:8px 14px;border-radius:7px;cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.btn:hover:not(:disabled){border-color:var(--muted)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn-success{background:var(--success);border-color:var(--success);color:#fff}
+.btn-danger{color:var(--danger);border-color:var(--danger)}
+.btn-ai{color:var(--ai);border-color:var(--ai)}
+.btn-sm{padding:4px 9px;font-size:12px}
+input,select,textarea{font:inherit;color:var(--text);background:#fff;border:1px solid var(--border);border-radius:7px;padding:8px 10px;width:100%}
+input[type=checkbox],input[type=radio]{width:auto}
+label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:0 0 4px}
+.req{color:var(--danger);margin-left:2px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px}
+.muted{color:var(--muted)}.small{font-size:12px}.strong{font-weight:600}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.between{justify-content:space-between}
+.stack{display:flex;flex-direction:column;gap:16px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;text-transform:uppercase;letter-spacing:.02em;background:var(--bg);color:var(--muted);border:1px solid var(--border);white-space:nowrap}
+.b-draft{}
+.b-warn{background:var(--warning-bg);color:var(--warning);border-color:transparent}
+.b-ok{background:var(--success-bg);color:var(--success);border-color:transparent}
+.b-info{background:var(--info-bg);color:var(--info);border-color:transparent}
+.b-bad{background:var(--danger-bg);color:var(--danger);border-color:transparent}
+.b-ai{background:var(--ai-bg);color:var(--ai);border-color:transparent}
+.banner{padding:10px 12px;border-radius:7px;margin:8px 0}
+.banner-bad{background:var(--danger-bg);color:var(--danger)}
+.banner-ok{background:var(--success-bg);color:var(--success)}
+.banner-info{background:var(--info-bg);color:var(--info)}
+.banner-warn{background:var(--warning-bg);color:var(--warning)}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:8px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:10px 8px;border-bottom:1px solid var(--border);vertical-align:top}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
+.tile{border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;background:var(--surface)}
+.tile .v{font-size:26px;font-weight:800;line-height:1.1}
+.tile .l{font-size:12px;color:var(--muted);margin-top:4px}
+.tile .n{font-size:11px;color:var(--muted);margin-top:6px}
+
+/* sign-in */
+.auth{min-height:calc(100vh - 27px);display:grid;grid-template-columns:minmax(320px,44%) 1fr}
+.auth-brand{display:flex;flex-direction:column;justify-content:space-between;gap:32px;padding:40px 48px;color:#fff;background:linear-gradient(160deg,#0b2a5b,#123f86 55%,#1f5eff)}
+.auth-product{font-size:26px;font-weight:700}
+.auth-hero{margin-top:14px}
+.auth-hero p{margin:0}
+.auth-hero .l1{font-size:17px;font-weight:700;line-height:1.6}
+.auth-hero .l2{font-size:13px;margin-top:6px;color:rgba(255,255,255,.92)}
+.auth-body h2{font-size:28px;line-height:1.25;margin:0 0 10px;color:#fff}
+.auth-body p{color:rgba(255,255,255,.85);max-width:420px;margin-bottom:18px}
+.auth-body ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.auth-body li{padding-left:22px;position:relative;color:rgba(255,255,255,.92)}
+.auth-body li::before{content:"✓";position:absolute;left:0;color:#9fc0ff;font-weight:700}
+.auth-foot{font-size:12px;color:rgba(255,255,255,.7)}
+.auth-main{display:grid;place-items:center;padding:32px 16px}
+.auth-stack{width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;gap:16px}
+.auth-logo{height:72px}
+.auth-card{align-self:stretch;background:#fff;border:1px solid var(--border);border-radius:12px;padding:32px;box-shadow:0 8px 30px rgba(16,24,40,.08)}
+.auth-card h1{font-size:24px;margin-bottom:4px}
+.auth-card .f{margin-top:12px}
+.sec-title{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:18px 0 8px}
+.divider{display:flex;align-items:center;gap:10px;margin:18px 0 6px;color:var(--muted);font-size:12px}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--border)}
+.w100{width:100%;justify-content:center;padding:10px}
+
+/* app shell */
+.topbar{display:flex;align-items:center;gap:18px;padding:10px 20px;background:#fff;border-bottom:1px solid var(--border);flex-wrap:wrap;position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px;color:var(--text)}
+.brand img{height:24px}
+.tag{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--warning);background:var(--warning-bg);border-radius:999px;padding:2px 7px}
+.switcher{display:flex;gap:2px;padding:2px;border:1px solid var(--border);border-radius:8px}
+.switcher a{padding:4px 10px;font-size:13px;border-radius:6px;color:var(--muted)}
+.switcher a.on{background:var(--info-bg);color:var(--info);font-weight:700;text-decoration:none}
+.nav{display:flex;gap:2px;flex:1;flex-wrap:wrap}
+.nav a{padding:6px 10px;border-radius:6px;color:var(--muted)}
+.nav a.on{background:var(--bg);color:var(--text);font-weight:700;text-decoration:none}
+.who{display:flex;align-items:center;gap:8px;font-size:13px}
+.who select{width:auto;max-width:200px;padding:4px 8px;font-size:13px}
+.content{max-width:1280px;margin:0 auto;padding:22px 20px 60px}
+.page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+
+/* business cards */
+.biz{display:flex;flex-direction:column;gap:8px;border-top:4px solid var(--primary);color:var(--text);text-decoration:none;transition:box-shadow .15s,transform .15s}
+.biz:hover{box-shadow:0 6px 18px rgba(0,0,0,.08);transform:translateY(-1px);text-decoration:none}
+.biz .name{font-size:20px;font-weight:800}
+.biz .prod{font-weight:700;color:var(--primary)}
+.biz.ov{border-top-color:var(--muted)}
+
+/* wizard */
+.wizard{display:grid;grid-template-columns:250px 1fr;gap:16px;align-items:start}
+.steps{list-style:none;margin:0;padding:0}
+.step{display:flex;align-items:center;gap:8px;width:100%;text-align:left;font:inherit;background:none;border:none;border-radius:8px;padding:8px;cursor:pointer;color:var(--text)}
+.step:hover{background:var(--bg)}
+.step.on{background:var(--info-bg);font-weight:700}
+.num{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:999px;border:1px solid var(--border);font-size:12px;background:#fff;flex:none}
+.step.done .num{background:var(--success);border-color:var(--success);color:#fff}
+.miss{margin-left:auto;min-width:18px;padding:0 6px;border-radius:999px;background:var(--danger-bg);color:var(--danger);font-size:11px;font-weight:700;text-align:center}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px 16px}
+.field.bad input,.field.bad select{border-color:var(--danger)}
+.fmsg{display:block;color:var(--danger);font-size:12px;margin-top:3px}
+.sub{border:1px solid var(--border);border-radius:8px;padding:12px;margin-top:12px}
+.errlist{margin:8px 0 0;padding-left:18px;color:var(--danger)}
+.errlist a{color:var(--danger);text-decoration:underline}
+
+/* review */
+.score{display:flex;align-items:center;gap:14px}
+.ring{font-size:30px;font-weight:800;width:76px;height:76px;border-radius:50%;display:grid;place-items:center;border:5px solid currentColor;flex:none}
+.findings{list-style:none;margin:10px 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.finding{border:1px solid var(--border);border-left-width:4px;border-radius:7px;padding:8px 10px}
+.finding.blocker{border-left-color:var(--danger)}
+.finding.warn{border-left-color:var(--warning)}
+.finding.pass{border-left-color:var(--success)}
+.ai{border:1px dashed var(--ai);background:var(--ai-bg);border-radius:var(--radius);padding:12px}
+.ai .lab{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--ai)}
+.chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 4px}
+.chain .s{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--border);color:var(--muted);background:#fff}
+.chain .s.done{background:var(--success-bg);color:var(--success);border-color:transparent;font-weight:700}
+.chain .s.cur{background:var(--info-bg);color:var(--info);border-color:var(--info);font-weight:700}
+.chain .arr{color:var(--muted)}
+.timeline{list-style:none;margin:0;padding:0}
+.timeline li{display:grid;grid-template-columns:150px 1fr;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
+.facts{display:flex;gap:28px;flex-wrap:wrap;margin:0}
+.facts dt{color:var(--muted);font-size:12px}.facts dd{margin:0;font-weight:600}
+.bar{height:8px;background:var(--bg);border-radius:99px;overflow:hidden}
+.bar span{display:block;height:100%;background:var(--primary)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1b1f24;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;z-index:20;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.empty{color:var(--muted);padding:12px 0}
+
+/* AI assistance */
+.ai-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.ai-head h3{font-size:14px}
+.ai-meta{font-size:11.5px;color:var(--muted);margin-top:4px}
+.ai-label{display:block;font-size:11.5px;font-weight:700;color:var(--ai);margin-top:8px}
+.ai-label.fb{color:var(--warning)}
+.ai-items{list-style:none;margin:10px 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.ai-items li{background:#fff;border:1px solid #e6dcfa;border-radius:8px;padding:8px 10px}
+.code{font-family:ui-monospace,Consolas,monospace;font-size:12px;font-weight:700}
+.fix{font-size:12.5px;color:var(--muted);margin-top:3px}
+.ai pre{white-space:pre-wrap;font:inherit;background:#fff;border:1px solid #e6dcfa;border-radius:8px;padding:10px;margin:8px 0}
+.ai pre.json{font-family:ui-monospace,Consolas,monospace;font-size:11.5px}
+.ai details{margin-top:10px;font-size:13px}
+.ai summary{cursor:pointer;color:var(--ai);font-weight:600}
+.checks{list-style:none;margin:6px 0;padding:0;display:flex;flex-direction:column;gap:3px;font-size:12.5px}
+.checks li::before{content:"✓ ";color:var(--success);font-weight:700}
+.checks li.no::before{content:"✗ ";color:var(--danger)}
+.ai-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.ai-actions input{width:auto;flex:1;min-width:160px}
+.ai-decided{margin-top:10px;font-size:12.5px;padding:6px 10px;border-radius:7px;background:#fff;border:1px solid #e6dcfa}
+.ai-working{display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--ai);font-weight:600}
+.spin{width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}}
+.pipe{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pipe .p{font-size:12.5px;padding:6px 10px;border-radius:8px;background:var(--ai-bg);color:var(--ai);border:1px solid #e6dcfa;font-weight:600}
+.pipe .p.h{background:var(--success-bg);color:var(--success);border-color:transparent}
+.pipe .arr{color:var(--muted)}
+.feat{display:flex;flex-direction:column;gap:6px}
+.feat .where{font-size:12px;color:var(--muted)}
+.proposed{border-style:dashed}
+.b-prop{background:#fff;color:var(--warning);border:1px dashed var(--warning)}
+.xtable td,.xtable th{padding:6px 8px}
+@media (max-width:860px){
+  .auth{grid-template-columns:1fr}
+  .auth-brand{padding:20px 16px;gap:10px}
+  .auth-body,.auth-foot{display:none}
+  .auth-card{padding:24px 18px;box-shadow:none}
+  .wizard{grid-template-columns:1fr}
+  .content{padding:16px 16px 60px}
+  .topbar{padding:10px 16px;gap:10px}
+  .timeline li{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="proto-strip">Prototype for demonstration · synthetic data only · not connected to any carrier, DTCC or production system</div>
+<div id="app"></div>
+
+<script>
+"use strict";
+const LOGO = "data:image/png;base64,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";
+
+/* ---------------- data ---------------- */
+const USERS = [
+  { id: "rep", name: "Alex Rivera", role: "Sales rep", firm: "Summit Ridge Securities", biz: ["life", "annuity"] },
+  { id: "rep2", name: "Jordan Lee", role: "Sales rep", firm: "Summit Ridge Securities", biz: ["annuity"] },
+  { id: "reviewer", name: "Morgan Chen", role: "Suitability reviewer", firm: "Summit Ridge Securities", biz: ["life", "annuity"] },
+  { id: "ops", name: "Riley Adams", role: "Operations analyst", firm: "Summit Ridge Securities", biz: ["life", "annuity"] },
+  { id: "admin", name: "Sam Okafor", role: "Administrator", firm: "Summit Ridge Securities", biz: ["life", "annuity"] },
+];
+const CAN = {
+  create: ["rep", "rep2", "admin"],
+  review: ["reviewer", "admin"],
+  transmit: ["ops", "admin"],
+  audit: ["reviewer", "ops", "admin"],
+  admin: ["admin"],
+};
+const PRODUCTS = {
+  life: [
+    { code: "TL20", name: "Example Term Life 20", kind: "Term life", min: 100000, max: 5000000, states: "All except NY" },
+    { code: "UL-G", name: "Example Guaranteed UL", kind: "Universal life", min: 50000, max: 2000000, states: "All" },
+    { code: "WL-P", name: "Example Whole Life Plus", kind: "Whole life", min: 25000, max: 1000000, states: "All" },
+  ],
+  annuity: [
+    { code: "FIA7", name: "Example Indexed Annuity 7", kind: "Fixed indexed annuity", min: 10000, max: 1000000, states: "All except NY" },
+    { code: "MYGA5", name: "Example MYGA 5", kind: "Multi-year guaranteed annuity", min: 5000, max: 2000000, states: "All" },
+    { code: "SPIA", name: "Example Income Annuity", kind: "Immediate income annuity", min: 25000, max: 1500000, states: "All" },
+  ],
+};
+const CARRIER = "Example Annuity Company (fictional carrier)";
+const STATES = ["AZ", "CA", "FL", "GA", "IL", "NJ", "NY", "OH", "PA", "TX", "VA", "WA"];
+
+const FLOW = {
+  life: ["Draft", "In good order", "Submitted", "Underwriting", "Approved", "Issued"],
+  annuity: ["Draft", "In good order", "Submitted", "Under review", "Approved", "Transmitted", "Issued"],
+};
+
+function seed() {
+  const d = (n) => new Date(Date.now() - n * 864e5).toISOString();
+  return {
+    seq: 1040,
+    cases: [
+      { id: "LA-1031", biz: "life", product: "TL20", status: "Underwriting", by: "rep", created: d(9), name: "Priya Shah", amount: 750000, state: "TX", missing: 0, score: null, review: null },
+      { id: "LA-1032", biz: "life", product: "UL-G", status: "Draft", by: "rep", created: d(3), name: "Marcus Bell", amount: 250000, state: "FL", missing: 4, score: null, review: null },
+      { id: "LA-1034", biz: "life", product: "WL-P", status: "Issued", by: "rep", created: d(21), name: "Elena Rossi", amount: 100000, state: "IL", missing: 0, score: null, review: null },
+      { id: "LA-1036", biz: "life", product: "TL20", status: "Submitted", by: "rep", created: d(1), name: "David Okoye", amount: 1000000, state: "GA", missing: 0, score: null, review: null },
+      { id: "AX-2033", biz: "annuity", product: "FIA7", status: "Under review", by: "rep2", created: d(2), name: "Helen Park", amount: 185000, state: "AZ", missing: 0, score: 64, review: null, age: 71, objective: "Growth with protection", horizon: "7–10 years", liquidity: "Moderate", source: "1035 exchange", income: 68000, worth: 640000 },
+      { id: "AX-2035", biz: "annuity", product: "MYGA5", status: "Transmitted", by: "rep", created: d(6), name: "George Miller", amount: 120000, state: "OH", missing: 0, score: 88, review: { by: "reviewer", decision: "Approved", note: "Suitable: guaranteed rate fits stated objective." } },
+      { id: "AX-2037", biz: "annuity", product: "SPIA", status: "Draft", by: "rep", created: d(1), name: "Linda Torres", amount: 300000, state: "CA", missing: 3, score: null, review: null },
+      { id: "AX-2038", biz: "annuity", product: "FIA7", status: "Issued", by: "rep2", created: d(30), name: "Robert Chen", amount: 95000, state: "PA", missing: 0, score: 91, review: { by: "reviewer", decision: "Approved", note: "Meets best-interest standard." } },
+    ],
+    audit: [
+      { t: d(30), u: "rep2", a: "Created application", ref: "AX-2038" },
+      { t: d(29), u: "reviewer", a: "Approved suitability review", ref: "AX-2038" },
+      { t: d(21), u: "ops", a: "Policy issued (carrier acknowledgement)", ref: "LA-1034" },
+      { t: d(6), u: "rep", a: "Submitted application", ref: "AX-2035" },
+      { t: d(5), u: "reviewer", a: "Approved suitability review", ref: "AX-2035" },
+      { t: d(5), u: "ops", a: "Transmitted to carrier", ref: "AX-2035" },
+      { t: d(2), u: "rep2", a: "Submitted application", ref: "AX-2033" },
+      { t: d(1), u: "rep", a: "Submitted application", ref: "LA-1036" },
+    ],
+    ai: [],
+    aiSeq: 100,
+  };
+}
+
+const KEY = "ebix-lifeannx-proto-v1";
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { S = null; }
+if (!S || !S.db) S = { user: null, db: seed() };
+if (!S.db.ai) { S.db.ai = []; S.db.aiSeq = 100; } // demo data saved before the AI features existed
+if (!S.ai) S.ai = { mode: "model", invalid: false };
+S.db.ai = S.db.ai.filter((o) => o.status !== "working"); // a request cut off by closing the page
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+let draft = null; // in-progress wizard (not persisted until saved)
+
+/* ---------------- helpers ---------------- */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const money = (n) => (n == null || n === "" ? "—" : "$" + Number(n).toLocaleString("en-US"));
+const when = (iso) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const day = (iso) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+const me = () => USERS.find((u) => u.id === S.user);
+const uname = (id) => (USERS.find((u) => u.id === id) || { name: id }).name;
+const can = (perm) => CAN[perm].includes(S.user);
+const prod = (biz, code) => PRODUCTS[biz].find((p) => p.code === code) || { name: code, kind: "" };
+function log(a, ref) { S.db.audit.push({ t: new Date().toISOString(), u: S.user, a, ref }); save(); }
+function toast(msg) {
+  const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2600);
+}
+function badge(status) {
+  const cls = { Draft: "", "In good order": "b-info", Submitted: "b-info", Underwriting: "b-warn", "Under review": "b-warn", Returned: "b-bad", Approved: "b-ok", Transmitted: "b-ok", Issued: "b-ok" }[status] || "";
+  return `<span class="badge ${cls}">${esc(status)}</span>`;
+}
+function go(h) { location.hash = h; }
+
+/* ---------------- shell ---------------- */
+function shell(biz, active, body) {
+  const u = me();
+  const sw = u.biz.length > 1
+    ? `<nav class="switcher" aria-label="Switch business">
+        <a href="#/life" class="${biz === "life" ? "on" : ""}">Life</a>
+        <a href="#/annuity" class="${biz === "annuity" ? "on" : ""}">Annuity</a>
+        <a href="#/overview" class="${biz === "overview" ? "on" : ""}">Overview</a></nav>` : "";
+  const links = [];
+  if (biz === "life" || biz === "annuity") {
+    links.push([`#/${biz}`, "Dashboard", "dash"]);
+    if (can("create")) links.push([`#/new/${biz}`, "New application", "new"]);
+    links.push([`#/products/${biz}`, "Products", "products"]);
+  }
+  if (can("review")) links.push(["#/review", "Review queue", "review"]);
+  links.push(["#/ai", "AI assistant", "ai"]);
+  if (can("audit")) links.push(["#/audit", "Audit trail", "audit"]);
+  if (can("admin")) links.push(["#/admin", "Users & roles", "admin"]);
+  return `
+  <header class="topbar">
+    <a class="brand" href="#/select"><img src="${LOGO}" alt="Ebix"> LifeAnnx <span class="tag">prototype</span></a>
+    ${sw}
+    <nav class="nav">${links.map(([h, l, k]) => `<a href="${h}" class="${active === k ? "on" : ""}">${l}</a>`).join("")}</nav>
+    <div class="who">
+      <label for="persona" class="small" style="margin:0">As</label>
+      <select id="persona" title="Switch demo persona to show role-based access">
+        ${USERS.map((x) => `<option value="${x.id}" ${x.id === u.id ? "selected" : ""}>${esc(x.name)} — ${esc(x.role)}</option>`).join("")}
+      </select>
+      <button class="btn btn-sm" id="signout">Sign out</button>
+    </div>
+  </header>
+  <main class="content">${body}</main>`;
+}
+function wireShell() {
+  const p = $("#persona");
+  if (p) p.onchange = () => { S.user = p.value; save(); toast(`Now viewing as ${me().name} (${me().role})`); route(); };
+  const so = $("#signout");
+  if (so) so.onclick = () => { S.user = null; save(); go("#/login"); };
+}
+
+/* ---------------- screens ---------------- */
+function loginView() {
+  return `
+  <div class="auth">
+    <aside class="auth-brand">
+      <div>
+        <div class="auth-product">Ebix LifeAnnx</div>
+        <div class="auth-hero">
+          <p class="l1">Simplifying Insurance.</p>
+          <p class="l1">Accelerating Business.</p>
+          <p class="l2">Digital AI Life Insurance &amp; Annuity Solutions</p>
+        </div>
+      </div>
+      <div class="auth-body">
+        <h2>Life &amp; annuity order entry</h2>
+        <p>Applications, suitability review and carrier transmission on one platform.</p>
+        <ul>
+          <li>Rules decide, AI assists, people approve</li>
+          <li>Every change and decision on an audit trail</li>
+          <li>Access by role and business unit</li>
+        </ul>
+      </div>
+      <div class="auth-foot">Prototype · synthetic data only</div>
+    </aside>
+    <main class="auth-main">
+      <div class="auth-stack">
+        <img class="auth-logo" src="${LOGO}" alt="Ebix">
+        <form class="auth-card" id="login" novalidate>
+          <h1>Sign in</h1>
+          <p class="muted">to your Ebix LifeAnnx account</p>
+          <div class="sec-title">Corporate single sign-on</div>
+          <button type="button" class="btn w100" disabled>Sign in with SSO</button>
+          <p class="small muted" style="margin-top:6px">Shown for illustration; SSO is not part of this prototype.</p>
+          <div class="divider">or choose a demo persona</div>
+          <div class="f">
+            <label for="who">Demo user <span class="req">*</span></label>
+            <select id="who">
+              ${USERS.map((u) => `<option value="${u.id}">${esc(u.name)} — ${esc(u.role)}</option>`).join("")}
+            </select>
+          </div>
+          <p class="small muted" style="margin-top:8px">No password is needed: this prototype stores nothing outside your browser.</p>
+          <button class="btn btn-primary w100" type="submit" style="margin-top:14px">Sign In</button>
+        </form>
+      </div>
+    </main>
+  </div>`;
+}
+function wireLogin() {
+  $("#login").onsubmit = (e) => { e.preventDefault(); S.user = $("#who").value; save(); log("Signed in", "—"); go("#/select"); };
+}
+
+function selectView() {
+  const u = me();
+  const c = (biz) => S.db.cases.filter((x) => x.biz === biz);
+  const card = (biz, name, product, summary) => {
+    const all = c(biz);
+    const open = all.filter((x) => !["Issued"].includes(x.status)).length;
+    return `<a class="card biz" href="#/${biz}">
+      <div class="name">${name}</div><div class="prod">${product}</div>
+      <p class="muted">${summary}</p>
+      <div class="row small"><span><strong>${all.length}</strong> applications</span><span><strong>${open}</strong> in progress</span></div>
+      <span class="btn btn-primary btn-sm" style="align-self:flex-start;margin-top:6px">Open ${name}</span></a>`;
+  };
+  return shell("select", "", `
+    <div class="page-head"><div><h1>Welcome, ${esc(u.name.split(" ")[0])}</h1>
+      <p class="muted">${esc(u.role)} · ${esc(u.firm)}. Choose the business you want to work in.</p></div></div>
+    <div class="grid g2">
+      ${card("life", "Life Insurance", "LifeAnnx", "Life new-business cases: guided applications, required-field checks, underwriting requirements and status tracking.")}
+      ${card("annuity", "Annuity", "Annx", "Annuity applications with suitability and best-interest review, carrier transmission and audit.")}
+      <a class="card biz ov" href="#/overview"><div class="name">Executive overview</div><div class="prod" style="color:var(--muted)">Both businesses</div>
+        <p class="muted">Pipeline, in-good-order rate and review turnaround across life and annuity.</p>
+        <span class="btn btn-sm" style="align-self:flex-start;margin-top:6px">Open overview</span></a>
+      <a class="card biz" href="#/ai" style="border-top-color:var(--ai)"><div class="name">AI assistant</div><div class="prod" style="color:var(--ai)">Rules decide · AI assists · People approve</div>
+        <p class="muted">See the 5 built AI features and 3 proposed ones, how every request is masked and checked, and the AI activity log.</p>
+        <span class="btn btn-sm btn-ai" style="align-self:flex-start;margin-top:6px">Open AI assistant</span></a>
+    </div>`);
+}
+
+function tiles(list) {
+  return `<div class="grid g4">${list.map(([v, l, n]) => `<div class="tile"><div class="v">${v}</div><div class="l">${l}</div>${n ? `<div class="n">${n}</div>` : ""}</div>`).join("")}</div>`;
+}
+
+function overviewView() {
+  const all = S.db.cases;
+  const submitted = all.filter((x) => x.status !== "Draft");
+  const igo = submitted.length ? Math.round((submitted.filter((x) => !x.returned).length / submitted.length) * 100) : 0;
+  const premium = all.filter((x) => x.biz === "annuity" && x.status !== "Draft").reduce((s, x) => s + Number(x.amount || 0), 0);
+  const face = all.filter((x) => x.biz === "life" && x.status !== "Draft").reduce((s, x) => s + Number(x.amount || 0), 0);
+  const byStatus = {};
+  all.forEach((x) => (byStatus[x.status] = (byStatus[x.status] || 0) + 1));
+  const max = Math.max(...Object.values(byStatus));
+  return shell("overview", "", `
+    <div class="page-head"><div><h1>Executive overview</h1><p class="muted">Life and annuity together · computed from this prototype's synthetic applications</p></div></div>
+    ${tiles([
+      [all.length, "Applications", "Both businesses"],
+      [`${igo}%`, "First-pass in good order", "Submitted without being returned"],
+      [money(premium), "Annuity premium submitted", "Synthetic"],
+      [money(face), "Life face amount submitted", "Synthetic"],
+    ])}
+    <div class="grid g2" style="margin-top:16px">
+      <div class="card"><h2>Pipeline by status</h2>
+        <div class="stack" style="margin-top:12px;gap:10px">
+          ${Object.entries(byStatus).map(([s, n]) => `<div><div class="row between small"><span>${esc(s)}</span><strong>${n}</strong></div><div class="bar"><span style="width:${(n / max) * 100}%"></span></div></div>`).join("")}
+        </div></div>
+      <div class="card"><h2>What the pilot will measure</h2>
+        <p class="muted small" style="margin-top:6px">Targets are set with the pilot partner; nothing here is a measured result.</p>
+        <table><tbody>
+          <tr><td>Carrier NIGO rate</td><td class="muted">Baseline vs. pilot</td></tr>
+          <tr><td>Start-to-submit time</td><td class="muted">Median days</td></tr>
+          <tr><td>Submit-to-issue time</td><td class="muted">Median days</td></tr>
+          <tr><td>Review turnaround</td><td class="muted">Hours in queue</td></tr>
+          <tr><td>Fully digital submissions</td><td class="muted">Share of total</td></tr>
+        </tbody></table></div>
+    </div>`);
+}
+
+function caseTable(rows, emptyText) {
+  if (!rows.length) return `<p class="empty">${emptyText}</p>`;
+  return `<div class="table-wrap"><table><thead><tr><th>Reference</th><th>Client</th><th>Product</th><th>Amount</th><th>State</th><th>Status</th><th>Created</th></tr></thead><tbody>
+    ${rows.map((x) => `<tr class="click" data-open="${x.id}"><td class="strong">${x.id}</td><td>${esc(x.name || "—")}</td><td>${esc(prod(x.biz, x.product).name)}</td>
+      <td>${money(x.amount)}</td><td>${esc(x.state || "—")}</td><td>${badge(x.status)}${x.status === "Draft" && x.missing ? ` <span class="small" style="color:var(--danger)">${x.missing} missing</span>` : ""}</td><td class="muted">${day(x.created)}</td></tr>`).join("")}
+  </tbody></table></div>`;
+}
+function wireRows() { document.querySelectorAll("[data-open]").forEach((r) => (r.onclick = () => go(`#/case/${r.dataset.open}`))); }
+
+function dashView(biz) {
+  const rows = S.db.cases.filter((x) => x.biz === biz).slice().reverse();
+  const count = (s) => rows.filter((x) => x.status === s).length;
+  const isLife = biz === "life";
+  return shell(biz, "dash", `
+    <div class="page-head">
+      <div><h1>${isLife ? "Life Insurance" : "Annuity"} dashboard</h1>
+        <p class="muted">${isLife ? "LifeAnnx" : "Annx"} · ${esc(me().firm)} · carrier: ${CARRIER}</p></div>
+      ${can("create") ? `<a class="btn btn-primary" href="#/new/${biz}">+ Create new application</a>` : `<span class="small muted">Your role can view applications but not create them.</span>`}
+    </div>
+    ${tiles(isLife
+      ? [[count("Draft"), "Drafts", "Not yet in good order"], [count("Submitted"), "Submitted", "Awaiting carrier"], [count("Underwriting"), "In underwriting", "Requirements outstanding"], [count("Issued"), "Issued", "Policies in force"]]
+      : [[count("Draft"), "Drafts", "Not yet in good order"], [count("Under review"), "In suitability review", "Best-interest check"], [count("Transmitted"), "Transmitted", "Sent to carrier"], [count("Issued"), "Issued", "Contracts in force"]])}
+    <div class="card" style="margin-top:16px"><div class="row between"><h2>Applications</h2><span class="small muted">Click a row to open it</span></div>
+      ${caseTable(rows, "No applications yet.")}</div>`);
+}
+
+function productsView(biz) {
+  return shell(biz, "products", `
+    <div class="page-head"><div><h1>Product shelf</h1><p class="muted">Products the carrier published and your firm approved for sale · ${CARRIER}</p></div></div>
+    <div class="card"><div class="table-wrap"><table><thead><tr><th>Code</th><th>Product</th><th>Type</th><th>${biz === "life" ? "Face amount" : "Premium"}</th><th>Availability</th><th>Firm status</th></tr></thead><tbody>
+    ${PRODUCTS[biz].map((p) => `<tr><td class="strong">${p.code}</td><td>${esc(p.name)}</td><td>${esc(p.kind)}</td><td>${money(p.min)} – ${money(p.max)}</td><td>${esc(p.states)}</td><td><span class="badge b-ok">On shelf</span></td></tr>`).join("")}
+    </tbody></table></div>
+    <p class="small muted" style="margin-top:10px">Carrier rules (amount limits, state availability) are checked automatically when an application is validated.</p></div>`);
+}
+
+/* ---------------- wizard ---------------- */
+const opt = (a) => a.map((v) => ({ v, l: v }));
+const STEPS = {
+  life: [
+    { id: "product", title: "Product", fields: [
+      { id: "product", label: "Product", type: "select", req: true, options: PRODUCTS.life.map((p) => ({ v: p.code, l: p.name })) },
+      { id: "amount", label: "Face amount ($)", type: "number", req: true },
+      { id: "state", label: "Signing state", type: "select", req: true, options: opt(STATES) },
+    ] },
+    { id: "insured", title: "Insured", fields: [
+      { id: "first", label: "First name", req: true }, { id: "last", label: "Last name", req: true },
+      { id: "dob", label: "Date of birth", type: "date", req: true },
+      { id: "gender", label: "Sex at birth", type: "select", req: true, options: opt(["Female", "Male"]) },
+      { id: "tobacco", label: "Tobacco use in last 12 months", type: "select", req: true, options: opt(["No", "Yes"]) },
+      { id: "email", label: "Email", type: "email" },
+    ] },
+    { id: "beneficiaries", title: "Beneficiaries", fields: [
+      { id: "b1name", label: "Primary beneficiary", req: true },
+      { id: "b1rel", label: "Relationship", type: "select", req: true, options: opt(["Spouse", "Child", "Parent", "Trust", "Other"]) },
+      { id: "b1pct", label: "Share (%)", type: "number", req: true },
+      { id: "b2name", label: "Second beneficiary (optional)" },
+      { id: "b2pct", label: "Share (%)", type: "number" },
+    ], check: (d) => (Number(d.b1pct || 0) + Number(d.b2pct || 0) !== 100 && d.b1pct ? ["Beneficiary shares must add up to 100%."] : []) },
+    { id: "health", title: "Health questions", fields: [
+      { id: "h1", label: "Treated for heart disease, stroke or cancer in the last 10 years?", type: "select", req: true, options: opt(["No", "Yes"]) },
+      { id: "h2", label: "Hospitalised in the last 2 years?", type: "select", req: true, options: opt(["No", "Yes"]) },
+      { id: "h3", label: "Any pending application with another carrier?", type: "select", req: true, options: opt(["No", "Yes"]) },
+    ] },
+    { id: "producer", title: "Producer & splits", fields: [
+      { id: "producer", label: "Writing producer", type: "select", req: true, options: opt(["Alex Rivera (NPN 1938274)", "Jordan Lee (NPN 2049113)"]) },
+      { id: "split", label: "Commission split (%)", type: "number", req: true },
+      { id: "licensed", label: "Producer licensed and appointed in signing state", type: "select", req: true, options: opt(["Yes", "No"]) },
+    ], check: (d) => [ ...(d.split && Number(d.split) !== 100 ? ["Commission splits must add up to 100%."] : []), ...(d.licensed === "No" ? ["The producer must be licensed and appointed in the signing state."] : []) ] },
+  ],
+  annuity: [
+    { id: "product", title: "Product", fields: [
+      { id: "product", label: "Product", type: "select", req: true, options: PRODUCTS.annuity.map((p) => ({ v: p.code, l: p.name })) },
+      { id: "amount", label: "Initial premium ($)", type: "number", req: true },
+      { id: "source", label: "Source of funds", type: "select", req: true, options: opt(["New money", "1035 exchange", "IRA rollover", "CD maturity"]) },
+      { id: "state", label: "Signing state", type: "select", req: true, options: opt(STATES) },
+    ] },
+    { id: "owner", title: "Owner & annuitant", fields: [
+      { id: "first", label: "Owner first name", req: true }, { id: "last", label: "Owner last name", req: true },
+      { id: "dob", label: "Owner date of birth", type: "date", req: true },
+      { id: "same", label: "Annuitant is the owner", type: "select", req: true, options: opt(["Yes", "No"]) },
+      { id: "email", label: "Email", type: "email" },
+    ] },
+    { id: "suitability", title: "Suitability profile", fields: [
+      { id: "income", label: "Annual household income ($)", type: "number", req: true },
+      { id: "worth", label: "Liquid net worth ($)", type: "number", req: true },
+      { id: "objective", label: "Primary objective", type: "select", req: true, options: opt(["Guaranteed income", "Growth with protection", "Principal protection", "Legacy"]) },
+      { id: "horizon", label: "Time horizon", type: "select", req: true, options: opt(["Under 5 years", "5–7 years", "7–10 years", "Over 10 years"]) },
+      { id: "liquidity", label: "Need for access to funds", type: "select", req: true, options: opt(["Low", "Moderate", "High"]) },
+      { id: "risk", label: "Risk tolerance", type: "select", req: true, options: opt(["Conservative", "Moderate", "Aggressive"]) },
+    ] },
+    { id: "allocations", title: "Allocations", fields: [
+      { id: "a1", label: "Fixed account (%)", type: "number", req: true },
+      { id: "a2", label: "S&P 500 point-to-point (%)", type: "number", req: true },
+    ], check: (d) => (d.a1 !== undefined && d.a1 !== "" && d.a2 !== undefined && d.a2 !== "" && Number(d.a1) + Number(d.a2) !== 100 ? ["Allocations must add up to 100%."] : []) },
+    { id: "producer", title: "Producer & splits", fields: [
+      { id: "producer", label: "Writing producer", type: "select", req: true, options: opt(["Alex Rivera (NPN 1938274)", "Jordan Lee (NPN 2049113)"]) },
+      { id: "split", label: "Commission split (%)", type: "number", req: true },
+      { id: "training", label: "Annuity best-interest training completed", type: "select", req: true, options: opt(["Yes", "No"]) },
+    ], check: (d) => [ ...(d.split && Number(d.split) !== 100 ? ["Commission splits must add up to 100%."] : []), ...(d.training === "No" ? ["The producer must complete best-interest training before selling annuities."] : []) ] },
+  ],
+};
+
+function ruleChecks(biz, d) {
+  const out = [];
+  const p = prod(biz, d.product);
+  if (d.product && d.amount) {
+    if (Number(d.amount) < p.min || Number(d.amount) > p.max) out.push({ step: "product", msg: `${p.name}: amount must be between ${money(p.min)} and ${money(p.max)} (carrier rule).` });
+  }
+  if (d.product && d.state === "NY" && p.states.includes("except NY")) out.push({ step: "product", msg: `${p.name} is not available in New York (carrier rule).` });
+  if (d.dob) {
+    const age = Math.floor((Date.now() - new Date(d.dob)) / 3.15576e10);
+    if (age < 18) out.push({ step: biz === "life" ? "insured" : "owner", msg: "The applicant must be at least 18." });
+    if (biz === "annuity" && age > 85) out.push({ step: "owner", msg: "Owner age exceeds the product's maximum issue age of 85 (carrier rule)." });
+  }
+  return out;
+}
+
+function missingFor(biz, d) {
+  const res = {};
+  STEPS[biz].forEach((s) => {
+    const list = [];
+    s.fields.forEach((f) => { if (f.req && (d[f.id] === undefined || String(d[f.id]).trim() === "")) list.push({ field: f.id, msg: `${f.label} is required.` }); });
+    (s.check ? s.check(d) : []).forEach((m) => list.push({ field: null, msg: m }));
+    res[s.id] = list;
+  });
+  ruleChecks(biz, d).forEach((r) => res[r.step].push({ field: null, msg: r.msg }));
+  return res;
+}
+
+function startDraft(biz, existing) {
+  draft = existing
+    ? { biz, id: existing.id, data: { ...(existing.data || {}) }, step: 0, validated: false }
+    : { biz, id: null, data: {}, step: 0, validated: false };
+}
+
+function wizardView(biz) {
+  if (!draft || draft.biz !== biz) startDraft(biz);
+  const steps = STEPS[biz];
+  const isReview = draft.step === steps.length;
+  const miss = missingFor(biz, draft.data);
+  const total = Object.values(miss).reduce((n, l) => n + l.length, 0);
+  const nav = steps.map((s, i) => {
+    const m = miss[s.id].length;
+    return `<li><button class="step ${i === draft.step ? "on" : ""} ${draft.validated && !m ? "done" : ""}" data-step="${i}">
+      <span class="num">${draft.validated && !m ? "✓" : i + 1}</span>${esc(s.title)}${draft.validated && m ? `<span class="miss" title="${m} to fix">${m}</span>` : ""}</button></li>`;
+  }).join("") + `<li><button class="step ${isReview ? "on" : ""}" data-step="${steps.length}"><span class="num">${steps.length + 1}</span>Review &amp; validate</button></li>`;
+
+  let body;
+  if (!isReview) {
+    const s = steps[draft.step];
+    const fm = draft.validated ? miss[s.id] : [];
+    body = `<h2>${esc(s.title)}</h2><p class="small muted" style="margin:4px 0 14px">Fields marked <span class="req">*</span> are required before the application can be validated.</p>
+      <div class="form">${s.fields.map((f) => fieldHtml(f, fm.find((x) => x.field === f.id))).join("")}</div>
+      ${fm.filter((x) => !x.field).map((x) => `<div class="banner banner-bad">${esc(x.msg)}</div>`).join("")}
+      <div class="row between" style="margin-top:20px">
+        <button class="btn" id="back" ${draft.step === 0 ? "disabled" : ""}>Back</button>
+        <div class="row"><button class="btn" id="savedraft">Save draft</button><button class="btn btn-primary" id="next">Next</button></div>
+      </div>`;
+  } else {
+    const d = draft.data;
+    const p = prod(biz, d.product);
+    body = `<h2>Review &amp; validate</h2>
+      <p class="small muted" style="margin:4px 0 12px">Validation runs the same required-field and carrier/firm rules that the platform applies on the server.</p>
+      <dl class="facts" style="margin-bottom:12px">
+        <div><dt>Product</dt><dd>${esc(d.product ? p.name : "—")}</dd></div>
+        <div><dt>${biz === "life" ? "Face amount" : "Premium"}</dt><dd>${money(d.amount)}</dd></div>
+        <div><dt>${biz === "life" ? "Insured" : "Owner"}</dt><dd>${esc([d.first, d.last].filter(Boolean).join(" ") || "—")}</dd></div>
+        <div><dt>State</dt><dd>${esc(d.state || "—")}</dd></div>
+      </dl>
+      ${draft.validated
+        ? total
+          ? `<div class="banner banner-bad"><strong>${total} item${total > 1 ? "s" : ""} to fix before this application is in good order.</strong>
+              <ul class="errlist">${steps.map((s, i) => miss[s.id].map((m) => `<li><a href="#" data-step="${i}">${esc(s.title)}</a>: ${esc(m.msg)}</li>`).join("")).join("")}</ul></div>`
+          : `<div class="banner banner-ok"><strong>In good order.</strong> All required fields are complete and every carrier and firm rule passed.</div>`
+        : `<div class="banner banner-info">Select <strong>Validate</strong> to check the application.</div>`}
+      <div style="margin-top:12px">${draft.validated && total && draft.id
+        ? aiPanel("nigo_explanation", draft.id, `The rules found ${total} item${total > 1 ? "s" : ""} to fix. Ask the AI assistant to explain each one in plain language, say who must fix it, and draft a note to the client.`)
+        : `<div class="ai"><span class="lab">AI assistant</span><p style="margin:6px 0 0">${draft.validated ? "Everything required is present, so there is nothing to explain. Submitting sends it on; a person still approves it." : `Select <strong>Validate</strong>. If the rules find problems, the AI assistant can explain each one and draft a note to the client.`}</p></div>`}</div>
+      <div class="row between" style="margin-top:20px">
+        <button class="btn" id="back">Back</button>
+        <div class="row"><button class="btn" id="savedraft">Save draft</button><button class="btn btn-primary" id="validate">Validate</button>
+        <button class="btn btn-success" id="submit" ${draft.validated && !total ? "" : "disabled"}>Submit application</button></div>
+      </div>`;
+  }
+  return shell(biz, "new", `
+    <div class="page-head"><div><h1>${draft.id ? `Continue ${draft.id}` : `New ${biz === "life" ? "life insurance" : "annuity"} application`}</h1>
+      <p class="muted">${esc(me().firm)} · ${CARRIER}</p></div>
+      <div class="row"><button class="btn btn-sm btn-ai" id="xopen">Pre-fill from document (AI · proposed)</button><button class="btn btn-sm" id="fill">Fill sample data</button></div></div>
+    ${draft.extract ? extractPanel(biz) : ""}
+    <div class="wizard"><div class="card"><ol class="steps">${nav}</ol></div><div class="card">${body}</div></div>`);
+}
+/* Proposed: AI reads an uploaded document and proposes field values; the rep chooses what to apply. */
+const SAMPLE_DOCS = {
+  life: [
+    { id: "dl", name: "Driver's licence (sample image)", fields: [["first", "First name", "Nora", 0.98], ["last", "Last name", "Hughes", 0.98], ["dob", "Date of birth", "1984-06-12", 0.95], ["state", "Signing state", "TX", 0.91]] },
+    { id: "pol", name: "Existing policy summary (sample PDF)", fields: [["amount", "Face amount ($)", "500000", 0.88], ["b1name", "Primary beneficiary", "Liam Hughes", 0.93], ["b1rel", "Relationship", "Spouse", 0.86], ["b1pct", "Share (%)", "100", 0.9]] },
+  ],
+  annuity: [
+    { id: "dl", name: "Driver's licence (sample image)", fields: [["first", "Owner first name", "Walter", 0.98], ["last", "Owner last name", "Grant", 0.98], ["dob", "Owner date of birth", "1958-02-03", 0.95], ["state", "Signing state", "VA", 0.92]] },
+    { id: "stmt", name: "Prior annuity statement (sample PDF)", fields: [["amount", "Initial premium ($)", "150000", 0.84], ["source", "Source of funds", "1035 exchange", 0.79]] },
+  ],
+};
+function extractPanel(biz) {
+  const x = draft.extract;
+  const doc = SAMPLE_DOCS[biz].find((d) => d.id === x.doc);
+  return `<div class="ai proposed" style="margin-bottom:16px">
+    <div class="ai-head"><div><span class="lab">AI assistant · proposed</span><h3>Pre-fill from a document</h3></div><button class="btn btn-sm" id="xclose">Close</button></div>
+    <p class="small" style="margin:6px 0">Choose a sample document. The assistant reads it and proposes values with a confidence score; nothing is filled in until you apply it.</p>
+    <div class="row">${SAMPLE_DOCS[biz].map((d) => `<button class="btn btn-sm ${x.doc === d.id ? "btn-ai" : ""}" data-xdoc="${d.id}">${esc(d.name)}</button>`).join("")}</div>
+    ${doc ? `<div class="table-wrap"><table class="xtable" style="margin-top:10px;background:#fff"><thead><tr><th></th><th>Field</th><th>Proposed value</th><th>Confidence</th></tr></thead><tbody>
+      ${doc.fields.map(([id, label, val, conf]) => `<tr><td><input type="checkbox" data-xf="${id}" ${conf >= 0.85 ? "checked" : ""} aria-label="Apply ${esc(label)}"></td><td>${esc(label)}</td><td class="strong">${esc(val)}</td><td><span class="badge ${conf >= 0.9 ? "b-ok" : conf >= 0.85 ? "b-info" : "b-warn"}">${Math.round(conf * 100)}%</span></td></tr>`).join("")}
+      </tbody></table></div>
+      <p class="small muted" style="margin:6px 0">Values under 85% confidence are left unticked for the rep to check. Simulated in this prototype.</p>
+      <button class="btn btn-sm btn-primary" id="xapply">Apply selected values</button>` : ""}
+  </div>`;
+}
+function fieldHtml(f, err) {
+  const v = draft.data[f.id] ?? "";
+  const id = `f_${f.id}`;
+  const ctl = f.type === "select"
+    ? `<select id="${id}" data-f="${f.id}"><option value="">Select…</option>${f.options.map((o) => `<option value="${esc(o.v)}" ${String(v) === String(o.v) ? "selected" : ""}>${esc(o.l)}</option>`).join("")}</select>`
+    : `<input id="${id}" data-f="${f.id}" type="${f.type || "text"}" value="${esc(v)}" ${f.type === "number" ? 'min="0"' : ""}>`;
+  return `<div class="field ${err ? "bad" : ""}" ${f.label.length > 40 ? 'style="grid-column:1/-1"' : ""}><label for="${id}">${esc(f.label)}${f.req ? '<span class="req">*</span>' : ""}</label>${ctl}${err ? `<span class="fmsg">${esc(err.msg)}</span>` : ""}</div>`;
+}
+const SAMPLE = {
+  life: { product: "TL20", amount: "500000", state: "TX", first: "Nora", last: "Hughes", dob: "1984-06-12", gender: "Female", tobacco: "No", email: "nora.hughes@example.com", b1name: "Liam Hughes", b1rel: "Spouse", b1pct: "100", h1: "No", h2: "No", h3: "No", producer: "Alex Rivera (NPN 1938274)", split: "100", licensed: "Yes" },
+  annuity: { product: "FIA7", amount: "150000", source: "IRA rollover", state: "VA", first: "Walter", last: "Grant", dob: "1958-02-03", same: "Yes", email: "walter.grant@example.com", income: "92000", worth: "820000", objective: "Growth with protection", horizon: "7–10 years", liquidity: "Low", risk: "Moderate", a1: "40", a2: "60", producer: "Alex Rivera (NPN 1938274)", split: "100", training: "Yes" },
+};
+function persistDraft(status) {
+  const d = draft.data;
+  const biz = draft.biz;
+  const miss = Object.values(missingFor(biz, d)).reduce((n, l) => n + l.length, 0);
+  let c = draft.id && S.db.cases.find((x) => x.id === draft.id);
+  if (!c) {
+    S.db.seq += 1;
+    c = { id: biz === "life" ? `LA-${S.db.seq}` : `AX-${S.db.seq + 1000}`, biz, by: S.user, created: new Date().toISOString(), review: null, score: null };
+    S.db.cases.push(c);
+    draft.id = c.id;
+    log("Created application", c.id);
+  }
+  Object.assign(c, { product: d.product, amount: d.amount, state: d.state, name: [d.first, d.last].filter(Boolean).join(" "), missing: miss, data: { ...d }, status });
+  if (biz === "annuity") Object.assign(c, { age: d.dob ? Math.floor((Date.now() - new Date(d.dob)) / 3.15576e10) : null, objective: d.objective, horizon: d.horizon, liquidity: d.liquidity, source: d.source, income: d.income, worth: d.worth, risk: d.risk });
+  save();
+  return c;
+}
+function wireWizard(biz) {
+  document.querySelectorAll("[data-f]").forEach((el) => (el.oninput = el.onchange = () => { draft.data[el.dataset.f] = el.value; }));
+  document.querySelectorAll("[data-step]").forEach((b) => (b.onclick = (e) => { e.preventDefault(); draft.step = Number(b.dataset.step); route(); }));
+  const on = (id, fn) => { const el = $("#" + id); if (el) el.onclick = fn; };
+  on("next", () => { draft.step += 1; route(); });
+  on("back", () => { draft.step = Math.max(0, draft.step - 1); route(); });
+  on("fill", () => { draft.data = { ...SAMPLE[biz], ...Object.fromEntries(Object.entries(draft.data).filter(([, v]) => v !== "")) }; toast("Sample data filled in — try clearing a field, then Validate"); route(); });
+  on("xopen", () => { draft.extract = { doc: null }; route(); });
+  on("xclose", () => { draft.extract = null; route(); });
+  document.querySelectorAll("[data-xdoc]").forEach((b) => (b.onclick = () => { draft.extract.doc = b.dataset.xdoc; route(); }));
+  on("xapply", () => {
+    const doc = SAMPLE_DOCS[biz].find((d) => d.id === draft.extract.doc);
+    const picked = [...document.querySelectorAll("[data-xf]")].filter((c) => c.checked).map((c) => c.dataset.xf);
+    doc.fields.filter(([id]) => picked.includes(id)).forEach(([id, , val]) => (draft.data[id] = val));
+    draft.extract = null;
+    const c = persistDraft("Draft");
+    log(`AI pre-fill applied from ${doc.name} (${picked.length} field(s), proposed feature)`, c.id);
+    toast(`${picked.length} value(s) applied — check them, then continue`);
+    route();
+  });
+  on("savedraft", () => { const c = persistDraft("Draft"); toast(`Draft ${c.id} saved`); route(); });
+  on("validate", () => {
+    draft.validated = true;
+    const n = Object.values(missingFor(biz, draft.data)).reduce((a, l) => a + l.length, 0);
+    const c = persistDraft(n ? "Draft" : "In good order");
+    log(n ? `Validation found ${n} item(s) to fix` : "Validated: in good order", c.id);
+    route();
+  });
+  on("submit", () => {
+    const c = persistDraft(biz === "life" ? "Submitted" : "Under review");
+    if (biz === "annuity") c.score = suitScore(c);
+    save();
+    log("Submitted application", c.id);
+    draft = null;
+    toast(biz === "life" ? `${c.id} submitted to the carrier` : `${c.id} submitted — sent to the suitability review queue`);
+    go(`#/case/${c.id}`);
+  });
+}
+
+/* ---------------- suitability ---------------- */
+function suitScore(c) {
+  let s = 100;
+  findings(c).forEach((f) => (s -= f.level === "blocker" ? 30 : f.level === "warn" ? 12 : 0));
+  return Math.max(5, s);
+}
+function findings(c) {
+  const f = [];
+  const prem = Number(c.amount || 0), worth = Number(c.worth || 0);
+  if (worth && prem / worth > 0.5) f.push({ level: "warn", rule: "Concentration", msg: `Premium is ${Math.round((prem / worth) * 100)}% of liquid net worth (firm guideline: 50% or less).` });
+  else f.push({ level: "pass", rule: "Concentration", msg: "Premium is within the firm's concentration guideline." });
+  if (c.liquidity === "High" && c.product !== "SPIA") f.push({ level: "warn", rule: "Liquidity", msg: "Client needs high access to funds; the product has surrender charges." });
+  if (c.horizon === "Under 5 years" && c.product === "FIA7") f.push({ level: "blocker", rule: "Time horizon", msg: "A 7-year surrender period exceeds the stated time horizon." });
+  if (c.age && c.age >= 70) f.push({ level: "warn", rule: "Senior investor", msg: `Owner is ${c.age}: enhanced review applies to clients aged 70 and over.` });
+  if (c.source === "1035 exchange") f.push({ level: "warn", rule: "Replacement", msg: "Exchange of an existing contract: confirm surrender charges and the benefits given up." });
+  if (!f.some((x) => x.level !== "pass")) f.push({ level: "pass", rule: "Objective fit", msg: `“${c.objective || "Stated objective"}” is consistent with the product type.` });
+  return f;
+}
+
+/* ---------------- AI assistance ----------------
+   Mirrors the platform's AI design: the task's fields are minimised and masked, the model's answer is validated
+   (format, every code covered, no invented codes, no verdict words), retried once, and replaced by rule-based text
+   if it still fails. A person accepts or dismisses every output. In this prototype the text is produced in the
+   page; the platform calls Claude when an administrator configures it. */
+const AI_TASKS = {
+  nigo_explanation: { name: "Explain validation results", prompt: "nigo_explanation.v1", who: "Sales rep", where: "Application wizard → Review & validate", what: "One plain-language explanation and fix per failed check, who owns the fix, and a draft note to the client.", built: true, link: "#/new/annuity" },
+  doc_review: { name: "Suitability documentation review", prompt: "documentation_review.v1", who: "Suitability reviewer", where: "Review queue → open a case", what: "Rates how well the file documents the recommendation (Strong / Adequate / Weak), lists gaps by code and suggests questions for the rep. Never says whether the product suits the client.", built: true, link: "#/review" },
+  readiness_explain: { name: "Explain readiness findings", prompt: "nigo_explain.v1", who: "Case manager", where: "Life case → NIGO readiness", what: "Why each readiness finding matters to the carrier and exactly what to collect or correct.", built: true, link: "#/case/LA-1032" },
+  agent_message: { name: "Draft message to the agent", prompt: "agent_message.v1", who: "Case manager", where: "Life case → NIGO readiness", what: "A courteous message to the writing agent covering every finding, blockers first, referring to the client only as “your client”.", built: true, link: "#/case/LA-1032" },
+  bi_review: { name: "Best-interest documentation review", prompt: "bi_quality_review.v1", who: "Compliance reviewer", where: "Same assistant as the suitability review, on LifeAnnx annuity best-interest records", what: "Strong / Adequate / Weak rating, documentation gaps and reviewer questions for a best-interest record.", built: true, link: "#/review" },
+  case_summary: { name: "Case summary for the reviewer", prompt: "case_summary (proposed)", who: "Suitability reviewer", where: "Review queue → open a case", what: "A short brief of the client profile, the recommendation and the rule flags, so the reviewer starts from the facts.", built: false, link: "#/review" },
+  doc_extract: { name: "Pre-fill from a document", prompt: "document_extraction (proposed)", who: "Sales rep", where: "Application wizard → Pre-fill from document", what: "Reads an uploaded document and proposes field values with a confidence score; the rep chooses which to apply.", built: false, link: "#/new/annuity" },
+  rule_qa: { name: "Product-rule questions", prompt: "product_rules_qa (proposed)", who: "Sales rep, reviewer", where: "AI assistant page", what: "Answers questions about product limits and availability from the carrier's product profiles, citing the profile.", built: false, link: "#/ai" },
+};
+const VERDICT_WORDS = ["suitable", "unsuitable", "approved", "declined", "will be issued", "best interest"];
+const CLIENT_STEPS = new Set(["insured", "owner", "beneficiaries", "health", "suitability"]);
+const LIFE_FINDINGS = {
+  "AGE-DOB": { level: "blocker", owner: "advisor", msg: "Stated age does not match the date of birth on the signed date.", fix: "Confirm the date of birth with the client and correct the stated age (age last birthday)." },
+  "BENE-100": { level: "blocker", owner: "advisor", msg: "Primary beneficiary shares do not total 100%.", fix: "Correct the primary beneficiary percentages so they total exactly 100%." },
+  "HEALTH-DTL": { level: "blocker", owner: "client", msg: "A health question answered “Yes” has no details.", fix: "Complete the details (condition, dates, treatment, physician) for every “Yes” answer." },
+  "HIPAA-AUTH": { level: "blocker", owner: "client", msg: "HIPAA authorization is not signed.", fix: "Obtain the proposed insured's signed HIPAA authorization." },
+  "PROD-APPT": { level: "blocker", owner: "case manager", msg: "Producer is not appointed with the carrier.", fix: "Submit the carrier appointment request and confirm it before submission." },
+  "SIG-AGENT": { level: "blocker", owner: "advisor", msg: "Agent / producer signature is missing.", fix: "Have the writing agent sign the application and agent report." },
+  "REQ-APS": { level: "warning", owner: "carrier", msg: "Attending physician statement is still outstanding.", fix: "Follow up with the physician's office; the carrier ordered it on submission." },
+  "REQ-PARAMED": { level: "warning", owner: "client", msg: "Paramedical exam is not completed yet.", fix: "Confirm the exam appointment with the client and the examiner." },
+};
+const LIFE_SEED_FINDINGS = { "LA-1032": ["AGE-DOB", "BENE-100", "HEALTH-DTL", "HIPAA-AUTH", "PROD-APPT", "SIG-AGENT"], "LA-1036": ["REQ-APS", "REQ-PARAMED"], "LA-1031": ["REQ-PARAMED"], "LA-1034": [] };
+const DOC_QUESTIONS = {
+  Concentration: "How does the client keep enough liquid money outside this annuity, and where is that recorded?",
+  Liquidity: "How will the client meet the stated need for access to funds during the surrender period?",
+  "Time horizon": "Why does a 7-year surrender period fit a time horizon under 5 years?",
+  "Senior investor": "Was a trusted contact present, and how was the product explained to the client?",
+  Replacement: "Which surrender charges and benefits does the client give up in the existing contract, and why is the exchange better?",
+};
+
+function lifeFindings(c) {
+  let codes = LIFE_SEED_FINDINGS[c.id];
+  if (!codes) {
+    codes = [];
+    if (c.data) {
+      const miss = missingFor("life", c.data);
+      if (miss.beneficiaries.length) codes.push("BENE-100");
+      if (["Draft", "In good order"].includes(c.status)) codes.push("HIPAA-AUTH", "SIG-AGENT");
+    }
+    if (["Submitted", "Underwriting"].includes(c.status)) codes.push("REQ-APS");
+  }
+  return codes.map((code) => ({ code, ...LIFE_FINDINGS[code] }));
+}
+
+function wizardResults(biz, data) {
+  const miss = missingFor(biz, data);
+  const out = [];
+  STEPS[biz].forEach((s) => miss[s.id].forEach((m, i) => {
+    const f = m.field && s.fields.find((x) => x.id === m.field);
+    const carrierRule = /carrier rule/.test(m.msg);
+    const code = f ? `REQ-${s.id}-${f.id}`.toUpperCase() : carrierRule ? `CARRIER-${s.id.toUpperCase()}-${i + 1}` : /100%/.test(m.msg) ? `SUM100-${s.id.toUpperCase()}` : `RULE-${s.id.toUpperCase()}-${i + 1}`;
+    const owner = carrierRule ? "carrier" : /training|licensed/.test(m.msg) ? "compliance" : CLIENT_STEPS.has(s.id) ? "client" : "rep";
+    out.push({ code, step: s.title, msg: m.msg, owner, label: f ? f.label : null });
+  }));
+  return out;
+}
+
+function caseOrDraftData(ref) {
+  if (draft && draft.id === ref) return { biz: draft.biz, data: draft.data };
+  const c = S.db.cases.find((x) => x.id === ref);
+  return c ? { biz: c.biz, data: c.data || {}, c } : { biz: "annuity", data: {} };
+}
+
+function premiumBand(n) {
+  const v = Number(n || 0);
+  return !v ? "not given" : v < 50000 ? "under $50k" : v < 250000 ? "$50k–$250k" : v < 1000000 ? "$250k–$1M" : "$1M and over";
+}
+
+/* What is sent to the model: only the task's fields, with personal data masked. */
+function maskedInput(task, ref, codes) {
+  const { biz, data, c } = caseOrDraftData(ref);
+  const base = { business: biz, product_type: prod(biz, data.product || c?.product).kind || "—", state: data.state || c?.state || "—" };
+  const personal = { client_name: "[CLIENT]", date_of_birth: "[REDACTED]", email: "[REDACTED]" };
+  if (task === "doc_review" || task === "case_summary" || task === "bi_review") {
+    return { ...base, ...personal, age_band: c?.age ? `${Math.floor(c.age / 10) * 10}s` : "—", premium_band: premiumBand(c?.amount), objective: c?.objective, horizon: c?.horizon, liquidity: c?.liquidity, source_of_funds: c?.source, checks: codes };
+  }
+  return { ...base, ...personal, results: codes };
+}
+
+function generate(task, ref) {
+  const { biz, data, c } = caseOrDraftData(ref);
+  if (task === "nigo_explanation") {
+    const r = wizardResults(biz, data);
+    const clientItems = r.filter((x) => x.owner === "client");
+    return {
+      codes: r.map((x) => x.code),
+      out: {
+        summary: `${r.length} item${r.length === 1 ? "" : "s"} to fix before this application is in good order. Most are ${clientItems.length > r.length / 2 ? "details only the client can give" : "entries the rep can complete"}.`,
+        items: r.map((x) => ({ code: x.code, owner: x.owner,
+          explanation: x.label ? `${x.label} is missing in ${x.step}. The carrier needs it to process the application, so validation stops here.` : `${x.msg.replace(/\.$/, "")}.`,
+          fix: x.label ? `Enter ${x.label.toLowerCase()} in the ${x.step} step, then validate again.` : x.owner === "carrier" ? "Choose another product, amount or state that the carrier's rules allow." : "Correct the values in that step, then validate again." })),
+        client_note: clientItems.length ? `Dear [CLIENT],\n\nTo complete your application we still need:\n${clientItems.map((x) => `- ${x.label || x.msg.replace(/\.$/, "")}`).join("\n")}\n\nThank you.` : "No information is needed from the client.",
+      },
+    };
+  }
+  if (task === "doc_review" || task === "bi_review") {
+    const f = findings(c);
+    const flagged = f.filter((x) => x.level !== "pass");
+    const quality = flagged.some((x) => x.level === "blocker") || flagged.length >= 3 ? "Weak" : flagged.length ? "Adequate" : "Strong";
+    return {
+      codes: flagged.map((x) => `DOC-${x.rule.toUpperCase().replace(/\s+/g, "-")}`),
+      out: { quality, summary: flagged.length ? `${flagged.length} documentation point${flagged.length > 1 ? "s" : ""} need attention before the reviewer decides.` : "The file documents each part of the recommendation.",
+        gaps: flagged.map((x) => ({ code: `DOC-${x.rule.toUpperCase().replace(/\s+/g, "-")}`, description: x.msg })),
+        questions: flagged.map((x) => DOC_QUESTIONS[x.rule]).filter(Boolean) },
+    };
+  }
+  if (task === "readiness_explain" || task === "agent_message") {
+    const fs = (c.readiness?.findings || lifeFindings(c)).slice().sort((a, b) => (a.level === "blocker" ? 0 : 1) - (b.level === "blocker" ? 0 : 1));
+    const blockers = fs.filter((x) => x.level === "blocker").length;
+    if (task === "readiness_explain") {
+      return { codes: fs.map((x) => x.code), out: { summary: `${blockers} blocker(s) and ${fs.length - blockers} warning(s). Blockers must be cleared before submission.`,
+        items: fs.map((x) => ({ code: x.code, owner: x.owner, explanation: `${x.msg} Carriers return cases with this as not in good order.`, fix: x.fix })) } };
+    }
+    return { codes: fs.map((x) => x.code), out: { message: `Hello,\n\nCase ${c.id} needs the following before it can be submitted in good order:\n\n${fs.map((x) => `- [${x.code}] ${x.msg} ${x.fix}`).join("\n")}\n\nPlease send the corrected items for your client, or reply with any questions.\n\nThank you.` } };
+  }
+  if (task === "case_summary") {
+    const f = findings(c);
+    const pct = c.worth ? Math.round((Number(c.amount) / Number(c.worth)) * 100) : null;
+    return { codes: f.filter((x) => x.level !== "pass").map((x) => `DOC-${x.rule.toUpperCase().replace(/\s+/g, "-")}`),
+      out: { bullets: [
+        `Client in their ${c.age ? Math.floor(c.age / 10) * 10 + "s" : "—"}; objective “${c.objective || "—"}”, horizon ${c.horizon || "—"}, liquidity need ${c.liquidity || "—"}.`,
+        `Recommendation: ${prod("annuity", c.product).name}, premium ${premiumBand(c.amount)}${pct != null ? ` (${pct}% of liquid net worth)` : ""}, funded by ${c.source || "—"}.`,
+        `Rule flags: ${f.filter((x) => x.level !== "pass").map((x) => x.rule).join(", ") || "none"}. Suitability score ${c.score}/100 from the firm's rules.`,
+        "The decision stays with the reviewer.",
+      ] } };
+  }
+  return { codes: [], out: {} };
+}
+
+/* The answer checks the platform runs before anyone sees an AI answer. */
+function validationChecks(codes, failed) {
+  return [
+    { ok: true, text: "Answer matches the required format" },
+    { ok: !failed, text: `Covers every code from the rules (${codes.length})` },
+    { ok: true, text: "Mentions no code that is not in the input" },
+    { ok: !failed, text: `Uses no verdict words (${VERDICT_WORDS.slice(0, 4).join(", ")} …)` },
+  ];
+}
+
+function aiRun(task, ref) {
+  const g = generate(task, ref);
+  const t = AI_TASKS[task];
+  const mode = S.ai.mode;
+  const meta = { prompt: t.prompt, input: maskedInput(task, ref, g.codes), ms: 600 + Math.floor(Math.random() * 900) };
+  if (mode === "offline") {
+    Object.assign(meta, { kind: "offline", model: "offline-deterministic-v1", attempts: 1, checks: validationChecks(g.codes, false), errors: [] });
+  } else if (S.ai.invalid && t.built) {
+    Object.assign(meta, { kind: "fallback", model: "claude-opus-5-5", attempts: 2, checks: validationChecks(g.codes, true),
+      errors: ["attempt 1: uses verdict language: “is suitable for the client”", `attempt 2: does not cover ${g.codes.slice(0, 2).join(", ") || "every code"}`] });
+  } else {
+    Object.assign(meta, { kind: "ai", model: "claude-opus-5-5", attempts: 1, checks: validationChecks(g.codes, false), errors: [] });
+  }
+  return { codes: g.codes, out: g.out, meta };
+}
+
+function aiLabel(o) {
+  if (!AI_TASKS[o.task].built) return { cls: "", text: "Proposed feature, simulated in this prototype. Assistive only: it decides nothing." };
+  if (o.meta.kind === "offline") return { cls: "fb", text: "Rule-based text (offline mode): no AI model was called." };
+  if (o.meta.kind === "fallback") return { cls: "fb", text: "Rule-based text: the AI answer failed validation twice, so the rules wrote this instead." };
+  return { cls: "", text: "AI-generated draft. Assistive only: a person must accept or dismiss it. It decides nothing." };
+}
+
+function ownerChip(o) {
+  return `<span class="badge ${o === "client" ? "b-warn" : o === "carrier" ? "b-info" : o === "compliance" ? "b-bad" : ""}">${esc(o)}</span>`;
+}
+
+function aiBody(o) {
+  const x = o.out;
+  if (o.task === "nigo_explanation" || o.task === "readiness_explain") {
+    return `<p style="margin:8px 0 0">${esc(x.summary)}</p>
+      <ul class="ai-items">${x.items.map((i) => `<li><div class="row"><span class="code">${esc(i.code)}</span>${ownerChip(i.owner)}</div><div style="margin-top:3px">${esc(i.explanation)}</div><div class="fix">Fix: ${esc(i.fix)}</div></li>`).join("")}</ul>
+      ${x.client_note ? `<div class="small strong">Draft note to the client</div><pre>${esc(x.client_note)}</pre>` : ""}`;
+  }
+  if (o.task === "doc_review" || o.task === "bi_review") {
+    return `<p style="margin:8px 0 0">Documentation quality: <span class="badge ${x.quality === "Strong" ? "b-ok" : x.quality === "Adequate" ? "b-warn" : "b-bad"}">${x.quality}</span></p>
+      <p style="margin:6px 0 0">${esc(x.summary)}</p>
+      ${x.gaps.length ? `<div class="small strong" style="margin-top:8px">Gaps</div><ul class="ai-items">${x.gaps.map((gp) => `<li><span class="code">${esc(gp.code)}</span><div style="margin-top:3px">${esc(gp.description)}</div></li>`).join("")}</ul>` : ""}
+      ${x.questions.length ? `<div class="small strong">Questions to ask the rep</div><ul style="margin:6px 0;padding-left:18px">${x.questions.map((q) => `<li>${esc(q)}</li>`).join("")}</ul>` : ""}`;
+  }
+  if (o.task === "agent_message") return `<pre>${esc(x.message)}</pre>`;
+  if (o.task === "case_summary") return `<ul style="margin:8px 0;padding-left:18px">${x.bullets.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>`;
+  return "";
+}
+
+/* One AI card: ask, wait, read the labelled answer, see how it was produced, accept or dismiss. */
+function aiPanel(task, ref, intro) {
+  const t = AI_TASKS[task];
+  const all = S.db.ai.filter((o) => o.task === task && o.ref === ref);
+  const o = all[all.length - 1];
+  const off = S.ai.mode === "off";
+  const head = `<div class="ai-head"><div><span class="lab">${t.built ? "AI assistant" : "AI assistant · proposed"}</span><h3>${esc(t.name)}</h3></div>
+    <button class="btn btn-sm btn-ai" data-ai-ask="${task}" data-ai-ref="${esc(ref)}" ${off || o?.status === "working" ? "disabled" : ""}>${o ? "Ask again" : "Ask AI"}</button></div>`;
+  if (off) return `<div class="ai ${t.built ? "" : "proposed"}">${head}<p class="small muted" style="margin:8px 0 0">AI assistance is switched off by the administrator (AI assistant page). Everything else keeps working.</p></div>`;
+  if (!o) return `<div class="ai ${t.built ? "" : "proposed"}">${head}<p class="small" style="margin:8px 0 0">${esc(intro || t.what)}</p></div>`;
+  if (o.status === "working") return `<div class="ai">${head}<div class="ai-working"><span class="spin" aria-hidden="true"></span>Queued: masking the input and asking the model…</div></div>`;
+  const lab = aiLabel(o);
+  const decided = o.status === "accepted" ? `<div class="ai-decided">✓ Accepted by <strong>${esc(uname(o.decidedBy))}</strong> · ${when(o.decidedAt)}. Accepting records the person's judgment; it changes nothing in the case.</div>`
+    : o.status === "dismissed" ? `<div class="ai-decided">Dismissed by <strong>${esc(uname(o.decidedBy))}</strong> · ${when(o.decidedAt)}: “${esc(o.reason)}”</div>`
+    : `<div class="ai-actions"><button class="btn btn-sm btn-primary" data-ai-accept="${o.id}">Accept</button>
+        <input id="reason-${o.id}" placeholder="Reason for dismissing" aria-label="Reason for dismissing">
+        <button class="btn btn-sm" data-ai-dismiss="${o.id}">Dismiss</button></div><span class="fmsg" id="rerr-${o.id}" hidden>Enter a reason of at least 3 characters to dismiss.</span>`;
+  return `<div class="ai ${t.built ? "" : "proposed"}">${head}
+    <span class="ai-label ${lab.cls}">${esc(lab.text)}</span>
+    <div class="ai-meta">${o.meta.kind === "offline" ? "Offline" : "Claude"} · ${esc(o.meta.model)} · prompt ${esc(o.meta.prompt)} · ${o.meta.attempts} attempt${o.meta.attempts > 1 ? "s" : ""} · ${o.meta.ms} ms · asked by ${esc(uname(o.by))} · ${when(o.t)}${t.built ? "" : " · simulated"}</div>
+    ${aiBody(o)}
+    ${o.codes.length ? `<div class="small muted">Sources: ${o.codes.map(esc).join(", ")}</div>` : ""}
+    <details><summary>How this answer was produced</summary>
+      <div class="small strong" style="margin-top:8px">1. Sent to the model: only this task's fields, personal data masked</div>
+      <pre class="json">${esc(JSON.stringify(o.meta.input, null, 2))}</pre>
+      <div class="small muted">Never sent: full names, date of birth, email, phone, tax ID, bank details.</div>
+      <div class="small strong" style="margin-top:8px">2. Checks run on the answer before anyone sees it</div>
+      <ul class="checks">${o.meta.checks.map((c) => `<li class="${c.ok ? "" : "no"}">${esc(c.text)}</li>`).join("")}</ul>
+      ${o.meta.errors.length ? `<div class="small">${o.meta.errors.map((e) => `<div>✗ ${esc(e)}</div>`).join("")}<div style="margin-top:4px">After two failed attempts the rule-based text is shown instead.</div></div>` : ""}
+      <div class="small strong" style="margin-top:8px">3. A person decides</div>
+      <div class="small">The answer is a draft. Rules and the reviewer make every decision; accepting or dismissing is logged in the audit trail.</div>
+    </details>
+    ${decided}
+    ${all.length > 1 ? `<div class="small muted" style="margin-top:6px">${all.length - 1} earlier answer(s) kept · <a href="#/ai">AI activity</a></div>` : ""}</div>`;
+}
+
+function aiAsk(task, ref) {
+  if (S.ai.mode === "off") { toast("AI assistance is switched off"); return; }
+  S.db.aiSeq = (S.db.aiSeq || 100) + 1;
+  const o = { id: `AI-${S.db.aiSeq}`, task, ref, by: S.user, t: new Date().toISOString(), status: "working", codes: [], out: {}, meta: {} };
+  S.db.ai.push(o);
+  log(`AI requested: ${AI_TASKS[task].name}`, ref);
+  route();
+  setTimeout(() => {
+    Object.assign(o, aiRun(task, ref), { status: "pending" });
+    log(`AI output ready: ${AI_TASKS[task].name}${o.meta.kind === "fallback" ? " (rule-based fallback)" : ""}`, ref);
+    route();
+  }, 900);
+}
+
+function wireAI() {
+  document.querySelectorAll("[data-ai-ask]").forEach((b) => (b.onclick = () => aiAsk(b.dataset.aiAsk, b.dataset.aiRef)));
+  document.querySelectorAll("[data-ai-accept]").forEach((b) => (b.onclick = () => {
+    const o = S.db.ai.find((x) => x.id === b.dataset.aiAccept);
+    Object.assign(o, { status: "accepted", decidedBy: S.user, decidedAt: new Date().toISOString() });
+    log(`AI output accepted: ${AI_TASKS[o.task].name}`, o.ref); toast("Accepted and logged"); route();
+  }));
+  document.querySelectorAll("[data-ai-dismiss]").forEach((b) => (b.onclick = () => {
+    const o = S.db.ai.find((x) => x.id === b.dataset.aiDismiss);
+    const reason = ($(`#reason-${o.id}`)?.value || "").trim();
+    if (reason.length < 3) { $(`#rerr-${o.id}`).hidden = false; $(`#reason-${o.id}`).focus(); return; }
+    Object.assign(o, { status: "dismissed", reason, decidedBy: S.user, decidedAt: new Date().toISOString() });
+    log(`AI output dismissed: ${AI_TASKS[o.task].name} (${reason})`, o.ref); toast("Dismissed and logged"); route();
+  }));
+}
+
+/* Proposed: product-rule questions answered from the product profiles. */
+const RULE_QUESTIONS = [
+  { q: "Can I sell Example Indexed Annuity 7 in New York?", a: () => { const p = PRODUCTS.annuity[0]; return [`No. ${p.name} is available in “${p.states}”, so New York is excluded.`, `Source: product profile ${p.code}`]; } },
+  { q: "What face amounts does Example Term Life 20 accept?", a: () => { const p = PRODUCTS.life[0]; return [`${p.name} accepts face amounts from ${money(p.min)} to ${money(p.max)}.`, `Source: product profile ${p.code}`]; } },
+  { q: "Which annuity accepts the smallest initial premium?", a: () => { const p = PRODUCTS.annuity.slice().sort((a, b) => a.min - b.min)[0]; return [`${p.name} has the lowest minimum premium, ${money(p.min)}.`, `Source: product profiles ${PRODUCTS.annuity.map((x) => x.code).join(", ")}`]; } },
+  { q: "Is this client suitable for Example MYGA 5?", a: () => ["I can't answer that. Suitability is decided by the firm's rules and the reviewer, not by the assistant. I can explain the product's terms or the rule results instead.", "Guardrail: no suitability verdicts"] },
+];
+
+function aiCenterView() {
+  const isAdmin = can("admin");
+  const rows = S.db.ai.slice().reverse();
+  const card = ([key, t]) => `<div class="card feat ${t.built ? "" : "proposed"}">
+      <div class="row between"><h3>${esc(t.name)}</h3><span class="badge ${t.built ? "b-ok" : "b-prop"}">${t.built ? "Built" : "Proposed"}</span></div>
+      <div class="where">${esc(t.who)} · ${esc(t.where)}</div>
+      <p style="margin:0">${esc(t.what)}</p>
+      <div class="where">Prompt: <span class="code">${esc(t.prompt)}</span></div>
+      ${key !== "rule_qa" && key !== "bi_review" ? `<a class="btn btn-sm btn-ai" style="align-self:flex-start" href="${t.link}">Try it</a>` : key === "rule_qa" ? `<button class="btn btn-sm btn-ai" style="align-self:flex-start" data-scroll="qa">Try it below</button>` : `<a class="btn btn-sm btn-ai" style="align-self:flex-start" href="${t.link}">See the reviewer assistant</a>`}
+    </div>`;
+  return shell("overview", "ai", `
+    <div class="page-head"><div><h1>AI assistant</h1><p class="muted">How Ebix LifeAnnx uses AI: <strong>rules decide, AI assists, people approve.</strong></p></div></div>
+    <div class="card stack">
+      <h2>How every AI request works</h2>
+      <div class="pipe">
+        <span class="p">Person asks</span><span class="arr">→</span>
+        <span class="p">Only the task's fields</span><span class="arr">→</span>
+        <span class="p">Personal data masked</span><span class="arr">→</span>
+        <span class="p">Model drafts (Claude)</span><span class="arr">→</span>
+        <span class="p">Answer checked</span><span class="arr">→</span>
+        <span class="p">Retry once, else rule-based text</span><span class="arr">→</span>
+        <span class="p h">Person accepts or dismisses</span><span class="arr">→</span>
+        <span class="p h">Audit trail</span>
+      </div>
+      <p class="small muted" style="margin:0">In this prototype the AI text is produced in the page from the same rule results the platform uses. The platform sends the masked request to Claude when an administrator switches the model on; by default it runs offline.</p>
+    </div>
+    <h2 style="margin:22px 0 10px">Built AI features</h2>
+    <div class="grid g2">${Object.entries(AI_TASKS).filter(([, t]) => t.built).map(card).join("")}</div>
+    <h2 style="margin:22px 0 10px">Proposed AI features</h2>
+    <div class="grid g2">${Object.entries(AI_TASKS).filter(([, t]) => !t.built).map(card).join("")}</div>
+    <div class="grid g2" style="margin-top:22px">
+      <div class="card stack"><h2>Guardrails</h2>
+        <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px">
+          <li>AI never decides suitability, approves, declines, sets rates or reports carrier status.</li>
+          <li>Only the fields a task needs are sent; names, dates of birth, emails, phones, tax IDs and account numbers are masked.</li>
+          <li>Answers must match a fixed format, cover every rule code, invent no codes and use no verdict words; otherwise one retry, then rule-based text.</li>
+          <li>Every answer is labelled, and a person accepts it or dismisses it with a reason.</li>
+          <li>Every request, answer and decision is in the audit trail with the prompt version and model.</li>
+          <li>Asking for AI and accepting its output are separate permissions per business unit.</li>
+        </ul></div>
+      <div class="card stack"><h2>AI mode</h2>
+        <div><label for="aimode">Model used for AI requests</label>
+          <select id="aimode" ${isAdmin ? "" : "disabled"}>
+            <option value="model" ${S.ai.mode === "model" ? "selected" : ""}>Claude model (claude-opus-5-5)</option>
+            <option value="offline" ${S.ai.mode === "offline" ? "selected" : ""}>Offline: rule-based text, no model call</option>
+            <option value="off" ${S.ai.mode === "off" ? "selected" : ""}>Off: AI switched off</option>
+          </select>
+          ${isAdmin ? "" : '<p class="small muted" style="margin:6px 0 0">Only an administrator can change this. Switch persona to Sam Okafor to try it.</p>'}</div>
+        <label class="row" style="font-weight:500;color:var(--text);font-size:13px"><input type="checkbox" id="aiinvalid" ${S.ai.invalid ? "checked" : ""}> Demo: make the model's answer fail validation, to see the retry and rule-based fallback</label>
+      </div>
+    </div>
+    <div class="card stack" style="margin-top:16px" id="qa"><div class="row between"><h2>Ask about product rules</h2><span class="badge b-prop">Proposed</span></div>
+      <div class="row"><select id="qaq" style="flex:1;min-width:220px">${RULE_QUESTIONS.map((r, i) => `<option value="${i}">${esc(r.q)}</option>`).join("")}</select><button class="btn btn-ai" id="qago">Ask</button></div>
+      <div id="qaout"></div>
+    </div>
+    <div class="card" style="margin-top:16px"><h2>AI activity</h2>
+      ${rows.length ? `<div class="table-wrap"><table style="margin-top:8px"><thead><tr><th>When</th><th>Feature</th><th>Reference</th><th>Asked by</th><th>Produced by</th><th>Decision</th></tr></thead><tbody>
+      ${rows.map((o) => `<tr><td class="muted">${when(o.t)}</td><td>${esc(AI_TASKS[o.task].name)}</td><td><a href="#/${o.task === "doc_review" || o.task === "case_summary" ? "review" : "case"}/${esc(o.ref)}">${esc(o.ref)}</a></td><td>${esc(uname(o.by))}</td>
+        <td>${o.status === "working" ? "…" : o.meta.kind === "ai" ? `Claude · ${esc(o.meta.model)}` : o.meta.kind === "offline" ? "Offline rules" : "Rule-based fallback"}</td>
+        <td>${o.status === "accepted" ? '<span class="badge b-ok">Accepted</span>' : o.status === "dismissed" ? `<span class="badge">Dismissed</span> <span class="small muted">${esc(o.reason)}</span>` : o.status === "working" ? '<span class="badge b-ai">Working</span>' : '<span class="badge b-warn">Awaiting a person</span>'}</td></tr>`).join("")}
+      </tbody></table></div>` : '<p class="empty">No AI requests yet. Use a “Try it” link above.</p>'}</div>`);
+}
+function wireAICenter() {
+  const m = $("#aimode"); if (m) m.onchange = () => { S.ai.mode = m.value; save(); log(`AI mode set to ${m.value}`, "—"); toast(`AI mode: ${m.options[m.selectedIndex].text}`); route(); };
+  const inv = $("#aiinvalid"); if (inv) inv.onchange = () => { S.ai.invalid = inv.checked; save(); toast(inv.checked ? "Next AI answers will fail validation (demo)" : "AI answers validate normally"); };
+  const go2 = $("#qago"); if (go2) go2.onclick = () => {
+    const [answer, src] = RULE_QUESTIONS[Number($("#qaq").value)].a();
+    $("#qaout").innerHTML = `<div class="ai proposed"><span class="lab">AI assistant · proposed</span><p style="margin:6px 0">${esc(answer)}</p><div class="small muted">${esc(src)} · simulated</div></div>`;
+    log("AI product-rule question (proposed feature)", "—");
+  };
+  document.querySelectorAll("[data-scroll]").forEach((b) => (b.onclick = () => document.getElementById(b.dataset.scroll).scrollIntoView({ behavior: "smooth" })));
+}
+
+function chain(c) {
+  const flow = FLOW[c.biz];
+  const idx = flow.indexOf(c.status === "Returned" ? "Draft" : c.status);
+  return `<div class="chain">${flow.map((s, i) => `<span class="s ${i < idx ? "done" : i === idx ? "cur" : ""}">${esc(s)}</span>${i < flow.length - 1 ? '<span class="arr">›</span>' : ""}`).join("")}</div>`;
+}
+
+function caseView(id) {
+  const c = S.db.cases.find((x) => x.id === id);
+  if (!c) return shell("select", "", `<div class="card">Application ${esc(id)} was not found. <a href="#/select">Back</a></div>`);
+  const p = prod(c.biz, c.product);
+  const events = S.db.audit.filter((a) => a.ref === c.id).slice().reverse();
+  const actions = [];
+  if (["Draft", "Returned", "In good order"].includes(c.status) && can("create")) actions.push(`<button class="btn btn-primary" id="resume">Continue application</button>`);
+  if (c.status === "Under review" && can("review")) actions.push(`<a class="btn btn-primary" href="#/review/${c.id}">Open review</a>`);
+  if (c.status === "Approved" && c.biz === "annuity" && can("transmit")) actions.push(`<button class="btn btn-primary" id="transmit">Transmit to carrier</button>`);
+  if (c.status === "Submitted" && c.biz === "life" && can("transmit")) actions.push(`<button class="btn" id="uw">Record underwriting start</button>`);
+  if (["Underwriting"].includes(c.status) && can("transmit")) actions.push(`<button class="btn" id="approve-uw">Record carrier approval</button>`);
+  if (c.status === "Transmitted" || (c.status === "Approved" && c.biz === "life")) if (can("transmit")) actions.push(`<button class="btn btn-success" id="issue">Record policy issued</button>`);
+  return shell(c.biz, "dash", `
+    <div class="page-head"><div><div class="small muted"><a href="#/${c.biz}">${c.biz === "life" ? "Life" : "Annuity"} dashboard</a> › ${c.id}</div>
+      <h1>${c.id} · ${esc(c.name || "Unnamed applicant")}</h1></div><div class="row">${actions.join("")}</div></div>
+    <div class="card">${chain(c)}
+      <dl class="facts" style="margin-top:12px">
+        <div><dt>Status</dt><dd>${badge(c.status)}</dd></div>
+        <div><dt>Product</dt><dd>${esc(p.name)}</dd></div>
+        <div><dt>${c.biz === "life" ? "Face amount" : "Premium"}</dt><dd>${money(c.amount)}</dd></div>
+        <div><dt>State</dt><dd>${esc(c.state || "—")}</dd></div>
+        <div><dt>Submitted by</dt><dd>${esc(uname(c.by))}</dd></div>
+        <div><dt>Created</dt><dd>${day(c.created)}</dd></div>
+        ${c.score != null ? `<div><dt>Suitability score</dt><dd>${c.score}/100</dd></div>` : ""}
+      </dl>
+      ${c.status === "Draft" && c.missing ? `<div class="banner banner-bad" style="margin-top:12px">${c.missing} required item(s) are still missing. Continue the application to fix them.</div>` : ""}
+      ${c.status === "Returned" ? `<div class="banner banner-warn" style="margin-top:12px"><strong>Returned by reviewer:</strong> ${esc(c.review?.note || "")}</div>` : ""}
+      ${c.review && c.status !== "Returned" ? `<div class="banner banner-ok" style="margin-top:12px"><strong>${esc(c.review.decision)} by ${esc(uname(c.review.by))}:</strong> ${esc(c.review.note)}</div>` : ""}
+      ${c.ack ? `<div class="banner banner-info" style="margin-top:12px">Carrier acknowledgement ${esc(c.ack)} (simulated)</div>` : ""}
+    </div>
+    ${c.biz === "life" ? readinessCard(c) : ""}
+    <div class="grid g2" style="margin-top:16px">
+      <div class="card"><h2>Documents</h2>
+        <table style="margin-top:8px"><tbody>
+          <tr><td>Application form</td><td>${c.status === "Draft" ? '<span class="badge">Not generated</span>' : '<span class="badge b-ok">Generated</span>'}</td></tr>
+          ${c.biz === "annuity" ? `<tr><td>Best-interest disclosure</td><td>${c.status === "Draft" ? '<span class="badge">Not generated</span>' : '<span class="badge b-ok">Generated</span>'}</td></tr>` : `<tr><td>HIPAA authorization</td><td>${c.status === "Draft" ? '<span class="badge">Not generated</span>' : '<span class="badge b-ok">Generated</span>'}</td></tr>`}
+          <tr><td>E-signature</td><td><span class="badge b-warn">Proposed — not in prototype</span></td></tr>
+        </tbody></table></div>
+      <div class="card"><h2>Activity</h2>
+        ${events.length ? `<ul class="timeline" style="margin-top:8px">${events.map((e) => `<li><span class="small muted">${when(e.t)}</span><span><strong>${esc(uname(e.u))}</strong> · ${esc(e.a)}</span></li>`).join("")}</ul>` : '<p class="empty">No activity yet.</p>'}</div>
+    </div>`);
+}
+function readinessCard(c) {
+  const canRun = can("create") || can("transmit");
+  const r = c.readiness;
+  const blockers = r ? r.findings.filter((x) => x.level === "blocker").length : 0;
+  return `<div class="grid g2" style="margin-top:16px">
+    <div class="card stack">
+      <div class="row between"><h2>NIGO readiness</h2>${canRun ? `<button class="btn btn-sm btn-primary" id="readiness">Run readiness check</button>` : ""}</div>
+      ${!r ? `<p class="muted" style="margin:0">The readiness check runs the carrier's in-good-order rules on the case before it is submitted.${canRun ? "" : " Your role can view the result but not run the check."}</p>`
+        : `<div class="row"><span class="badge ${r.score >= 80 ? "b-ok" : r.score >= 50 ? "b-warn" : "b-bad"}">Score ${r.score}</span><span class="small muted">${blockers} blocker(s), ${r.findings.length - blockers} warning(s) · checked ${when(r.t)} by ${esc(uname(r.by))}</span></div>
+          ${r.findings.length ? `<ul class="findings" style="margin:0">${r.findings.map((x) => `<li class="finding ${x.level === "blocker" ? "blocker" : "warn"}"><div class="row"><span class="badge ${x.level === "blocker" ? "b-bad" : "b-warn"}">${x.level}</span><span class="code">${esc(x.code)}</span><span class="small muted">Owner: ${esc(x.owner)}</span></div><div style="margin-top:4px">${esc(x.msg)}</div><div class="fix">Fix: ${esc(x.fix)}</div></li>`).join("")}</ul>`
+            : `<div class="banner banner-ok" style="margin:0">In good order: no readiness findings.</div>`}`}
+    </div>
+    <div class="stack">
+      ${r && r.findings.length ? aiPanel("readiness_explain", c.id, "Ask the AI assistant to explain each finding in plain language and say exactly what to collect or correct.") + aiPanel("agent_message", c.id, "Ask the AI assistant to draft a message to the writing agent covering every finding, blockers first.")
+        : `<div class="ai"><span class="lab">AI assistant</span><p style="margin:6px 0 0">${r ? "Nothing to explain: the case has no readiness findings." : "Run the readiness check. If it finds problems, the AI assistant can explain them and draft a message to the agent."}</p></div>`}
+    </div>
+  </div>`;
+}
+function wireCase(id) {
+  const c = S.db.cases.find((x) => x.id === id);
+  if (!c) return;
+  const on = (sel, fn) => { const el = $(sel); if (el) el.onclick = fn; };
+  on("#resume", () => { startDraft(c.biz, c); draft.step = c.missing ? 0 : STEPS[c.biz].length; go(`#/new/${c.biz}`); });
+  on("#transmit", () => { c.status = "Transmitted"; c.ack = `ACK-${Math.floor(100000 + Math.random() * 899999)}`; save(); log("Transmitted to carrier", c.id); toast("Transmitted (simulated)"); route(); });
+  on("#uw", () => { c.status = "Underwriting"; save(); log("Underwriting started (carrier)", c.id); route(); });
+  on("#approve-uw", () => { c.status = "Approved"; save(); log("Carrier approved", c.id); route(); });
+  on("#issue", () => { c.status = "Issued"; save(); log("Policy issued (carrier acknowledgement)", c.id); toast("Marked as issued"); route(); });
+  on("#readiness", () => {
+    const fs = lifeFindings(c);
+    const blockers = fs.filter((x) => x.level === "blocker").length;
+    c.readiness = { t: new Date().toISOString(), by: S.user, findings: fs, score: Math.max(0, 100 - blockers * 20 - (fs.length - blockers) * 5) };
+    save(); log(`Readiness check: ${blockers} blocker(s), ${fs.length - blockers} warning(s)`, c.id); route();
+  });
+}
+
+function reviewQueueView() {
+  const rows = S.db.cases.filter((x) => x.status === "Under review");
+  return shell("annuity", "review", `
+    <div class="page-head"><div><h1>Suitability review queue</h1><p class="muted">Annuity best-interest reviews waiting for a principal's decision</p></div></div>
+    <div class="card">${rows.length ? `<div class="table-wrap"><table><thead><tr><th>Reference</th><th>Client</th><th>Product</th><th>Premium</th><th>Score</th><th>Submitted by</th><th></th></tr></thead><tbody>
+      ${rows.map((x) => `<tr><td class="strong">${x.id}</td><td>${esc(x.name)}</td><td>${esc(prod("annuity", x.product).name)}</td><td>${money(x.amount)}</td>
+        <td><span class="badge ${x.score >= 80 ? "b-ok" : x.score >= 60 ? "b-warn" : "b-bad"}">${x.score}</span></td><td>${esc(uname(x.by))}</td><td><a class="btn btn-sm" href="#/review/${x.id}">Review</a></td></tr>`).join("")}
+      </tbody></table></div>` : '<p class="empty">The queue is empty. Submit an annuity application to see it here.</p>'}</div>`);
+}
+
+function reviewView(id) {
+  const c = S.db.cases.find((x) => x.id === id);
+  if (!c) return reviewQueueView();
+  const f = findings(c);
+  const col = c.score >= 80 ? "var(--success)" : c.score >= 60 ? "var(--warning)" : "var(--danger)";
+  const own = c.by === S.user;
+  const flagged = f.filter((x) => x.level !== "pass");
+  return shell("annuity", "review", `
+    <div class="page-head"><div><div class="small muted"><a href="#/review">Review queue</a> › ${c.id}</div><h1>Best-interest review · ${esc(c.name)}</h1></div></div>
+    <div class="grid g2">
+      <div class="card stack">
+        <div class="score"><div class="ring" style="color:${col}">${c.score}</div>
+          <div><div class="strong">Suitability score</div><div class="small muted">Calculated by the firm's rules from the client profile; it informs the reviewer and does not decide.</div></div></div>
+        <dl class="facts">
+          <div><dt>Product</dt><dd>${esc(prod("annuity", c.product).name)}</dd></div><div><dt>Premium</dt><dd>${money(c.amount)}</dd></div>
+          <div><dt>Age</dt><dd>${c.age ?? "—"}</dd></div><div><dt>Objective</dt><dd>${esc(c.objective || "—")}</dd></div>
+          <div><dt>Horizon</dt><dd>${esc(c.horizon || "—")}</dd></div><div><dt>Liquidity need</dt><dd>${esc(c.liquidity || "—")}</dd></div>
+          <div><dt>Source of funds</dt><dd>${esc(c.source || "—")}</dd></div><div><dt>Liquid net worth</dt><dd>${money(c.worth)}</dd></div>
+        </dl>
+        <div><h3>Rule findings</h3><ul class="findings">${f.map((x) => `<li class="finding ${x.level === "blocker" ? "blocker" : x.level === "warn" ? "warn" : "pass"}"><div class="row"><span class="badge ${x.level === "blocker" ? "b-bad" : x.level === "warn" ? "b-warn" : "b-ok"}">${x.level === "blocker" ? "Blocker" : x.level === "warn" ? "Warning" : "Pass"}</span><strong>${esc(x.rule)}</strong></div><div style="margin-top:4px">${esc(x.msg)}</div></li>`).join("")}</ul></div>
+      </div>
+      <div class="stack">
+        ${aiPanel("doc_review", c.id, `The rules flagged ${flagged.length} point${flagged.length === 1 ? "" : "s"}. Ask the AI assistant how well the file documents the recommendation and which questions to ask the rep. It never says whether the product suits the client.`)}
+        ${aiPanel("case_summary", c.id)}
+        <div class="card"><h2>Decision</h2>
+          ${own ? `<div class="banner banner-warn">You submitted this application. Separation of duties: another reviewer must decide it. Switch persona to <strong>Morgan Chen — Suitability reviewer</strong>.</div>` : ""}
+          <label for="note" style="margin-top:10px">Rationale <span class="req">*</span></label>
+          <textarea id="note" rows="4" placeholder="Why this does or does not serve the client's best interest"></textarea>
+          <span class="fmsg" id="noteerr" hidden>Enter a rationale before deciding.</span>
+          <div class="row" style="margin-top:12px">
+            <button class="btn btn-success" id="approve" ${own || f.some((x) => x.level === "blocker") ? "disabled" : ""}>Approve</button>
+            <button class="btn btn-danger" id="return" ${own ? "disabled" : ""}>Return to rep</button>
+          </div>
+          ${f.some((x) => x.level === "blocker") ? '<p class="small muted" style="margin-top:8px">Approve is disabled while a blocker is open.</p>' : ""}
+          <p class="small muted" style="margin-top:8px">The decision is yours. Accepting an AI draft does not approve or return the case.</p>
+        </div>
+      </div>
+    </div>`);
+}
+function wireReview(id) {
+  const c = S.db.cases.find((x) => x.id === id);
+  if (!c) return;
+  const decide = (decision) => {
+    const note = $("#note").value.trim();
+    if (!note) { $("#noteerr").hidden = false; $("#note").focus(); return; }
+    c.review = { by: S.user, decision, note };
+    c.status = decision === "Approved" ? "Approved" : "Returned";
+    if (decision !== "Approved") c.returned = true;
+    save();
+    log(decision === "Approved" ? "Approved suitability review" : "Returned to rep", c.id);
+    toast(decision === "Approved" ? `${c.id} approved` : `${c.id} returned to the rep`);
+    go(`#/case/${c.id}`);
+  };
+  const a = $("#approve"), r = $("#return");
+  if (a) a.onclick = () => decide("Approved");
+  if (r) r.onclick = () => decide("Returned");
+}
+
+function auditView() {
+  const rows = S.db.audit.slice().reverse();
+  return shell("overview", "audit", `
+    <div class="page-head"><div><h1>Audit trail</h1><p class="muted">Every sign-in, change and decision, newest first. In the platform this log is tamper-evident (hash-chained).</p></div></div>
+    <div class="card"><div class="table-wrap"><table><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Reference</th></tr></thead><tbody>
+      ${rows.map((e) => `<tr><td class="muted">${when(e.t)}</td><td>${esc(uname(e.u))}</td><td>${esc(e.a)}</td><td>${e.ref && e.ref !== "—" ? `<a href="#/case/${esc(e.ref)}">${esc(e.ref)}</a>` : "—"}</td></tr>`).join("")}
+    </tbody></table></div></div>`);
+}
+
+function adminView() {
+  const perms = (id) => Object.entries(CAN).filter(([, l]) => l.includes(id)).map(([k]) => k);
+  return shell("overview", "admin", `
+    <div class="page-head"><div><h1>Users &amp; roles</h1><p class="muted">Access is granted by role and by business unit (Life, Annuity)</p></div>
+      <button class="btn btn-sm btn-danger" id="reset">Reset demo data</button></div>
+    <div class="card"><div class="table-wrap"><table><thead><tr><th>User</th><th>Role</th><th>Firm</th><th>Businesses</th><th>Can</th></tr></thead><tbody>
+      ${USERS.map((u) => `<tr><td class="strong">${esc(u.name)}</td><td>${esc(u.role)}</td><td>${esc(u.firm)}</td><td>${u.biz.map((b) => `<span class="badge b-info">${b}</span>`).join(" ")}</td><td>${perms(u.id).map((p) => `<span class="badge">${p}</span>`).join(" ") || '<span class="muted">view</span>'}</td></tr>`).join("")}
+    </tbody></table></div>
+    <p class="small muted" style="margin-top:10px">Separation of duties: nobody can decide a review of an application they submitted, and rule-set changes need a second approver.</p></div>`);
+}
+
+/* ---------------- router ---------------- */
+function route() {
+  const h = location.hash || "#/login";
+  const [, a, b] = h.split("/");
+  const app = $("#app");
+  if (!S.user && a !== "login") return go("#/login");
+  if (a === "login") { app.innerHTML = loginView(); wireLogin(); window.scrollTo(0, 0); return; }
+  const u = me();
+  let html, after = () => {};
+  const denied = (what) => shell("select", "", `<div class="card"><h2>Not available for your role</h2><p class="muted" style="margin-top:6px">${esc(u.name)} (${esc(u.role)}) cannot ${what}. Switch persona in the top bar to try another role.</p></div>`);
+  switch (a) {
+    case "select": html = selectView(); break;
+    case "overview": html = overviewView(); break;
+    case "life": case "annuity":
+      html = u.biz.includes(a) ? dashView(a) : denied(`open the ${a} business`); after = wireRows; break;
+    case "products": html = productsView(b === "life" ? "life" : "annuity"); break;
+    case "new":
+      if (!can("create")) { html = denied("create applications"); break; }
+      if (!u.biz.includes(b)) { html = denied(`work in the ${b} business`); break; }
+      html = wizardView(b); after = () => wireWizard(b); break;
+    case "case": html = caseView(b); after = () => wireCase(b); break;
+    case "review":
+      if (!can("review")) { html = denied("review applications"); break; }
+      html = b ? reviewView(b) : reviewQueueView(); after = () => b && wireReview(b); break;
+    case "ai": html = aiCenterView(); after = wireAICenter; break;
+    case "audit": html = can("audit") ? auditView() : denied("see the audit trail"); break;
+    case "admin": html = can("admin") ? adminView() : denied("manage users and roles");
+      after = () => { const r = $("#reset"); if (r) r.onclick = () => {
+        if (r.dataset.armed !== "1") { r.dataset.armed = "1"; r.textContent = "Click again to reset all demo data"; return; }
+        S.db = seed(); draft = null; save(); toast("Demo data reset"); route(); }; };
+      break;
+    default: return go("#/select");
+  }
+  app.innerHTML = html;
+  wireShell();
+  after();
+  wireAI();
+  window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>

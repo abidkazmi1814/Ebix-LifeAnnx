@@ -1,0 +1,53 @@
+/* SantaWalker: a small decorative Santa walking along the bottom of the screen.
+   The track spans the screen width (a size container), the walker moves across it with a transform only, the inner
+   layer turns Santa round halfway through each full cycle, and the icon bobs slightly as he walks. */
+.santa-track {
+  position: fixed;
+  left: env(safe-area-inset-left, 0px);
+  right: env(safe-area-inset-right, 0px);
+  bottom: calc(var(--santa-bottom, 6px) + env(safe-area-inset-bottom, 0px));
+  height: calc(var(--santa-size, 28px) * 1.08);
+  container-type: inline-size;
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0.9;
+}
+.santa-walker {
+  width: var(--santa-size, 28px);
+  will-change: transform;
+  animation: santa-walk var(--santa-duration, 15s) ease-in-out infinite alternate;
+}
+.santa-turn {
+  animation: santa-turn calc(var(--santa-duration, 15s) * 2) steps(1, end) infinite;
+}
+.santa-icon {
+  display: block;
+  width: 100%;
+  height: auto;
+  animation: santa-bob 0.6s ease-in-out infinite alternate;
+}
+@keyframes santa-walk {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(calc(100cqw - var(--santa-size, 28px)), 0, 0); }
+}
+@supports not (width: 1cqw) {
+  @keyframes santa-walk {
+    from { transform: translate3d(0, 0, 0); }
+    to { transform: translate3d(calc(100vw - var(--santa-size, 28px) - 16px), 0, 0); }
+  }
+}
+@keyframes santa-turn {
+  0% { transform: scaleX(1); }
+  50% { transform: scaleX(-1); }
+  100% { transform: scaleX(-1); }
+}
+@keyframes santa-bob {
+  to { transform: translateY(-1.5px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .santa-walker,
+  .santa-turn,
+  .santa-icon {
+    animation: none;
+  }
+}

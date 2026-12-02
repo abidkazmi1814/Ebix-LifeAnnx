@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { BrowserRouter, NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth";
+import { SantaWalker } from "./components/SantaWalker";
 import { NAV_ITEMS, canOpen, visibleNav } from "./nav";
 import { Home } from "./pages/Home";
 import { OrganizationPage } from "./pages/organization/OrganizationPage";
@@ -159,6 +160,7 @@ export default function App() {
       <BrowserRouter>
         <Shell />
       </BrowserRouter>
+      <SantaWalker />
     </AuthProvider>
   );
 }

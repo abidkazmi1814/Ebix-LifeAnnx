@@ -182,6 +182,28 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
 .proposed{border-style:dashed}
 .b-prop{background:#fff;color:var(--warning);border:1px dashed var(--warning)}
 .xtable td,.xtable th{padding:6px 8px}
+/* Chat assistant */
+.chat-fab{position:fixed;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:30;display:flex;align-items:center;gap:8px;background:var(--ai);color:#fff;border:none;border-radius:999px;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 8px 24px rgba(105,65,198,.35)}
+.chat-fab:focus-visible,.chat-panel button:focus-visible{outline:3px solid #b9a5f0;outline-offset:2px}
+.chat-panel{position:fixed;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:30;width:380px;max-width:calc(100vw - 36px);height:min(600px,calc(100vh - 110px));display:flex;flex-direction:column;background:#fff;border:1px solid #e6dcfa;border-radius:14px;box-shadow:0 18px 50px rgba(16,24,40,.22);overflow:hidden}
+.chat-top{background:var(--ai);color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.chat-top .t{font-weight:700}
+.chat-top .s{font-size:11.5px;opacity:.9}
+.chat-top button{background:transparent;border:none;color:#fff;font-size:20px;line-height:1;cursor:pointer;padding:0 4px}
+.chat-log{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px;background:#faf8ff}
+.msg{max-width:88%;padding:9px 11px;border-radius:12px;font-size:13.5px;line-height:1.5;white-space:pre-wrap}
+.msg.user{align-self:flex-end;background:var(--ai);color:#fff;border-bottom-right-radius:4px}
+.msg.bot{align-self:flex-start;background:#fff;border:1px solid #e6dcfa;border-bottom-left-radius:4px}
+.msg .src{display:block;margin-top:6px;font-size:11px;color:var(--muted)}
+.msg .warn{display:block;margin-top:6px;font-size:11.5px;color:var(--warning);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:12px;background:#fff;color:var(--ai);border:1px solid #d9cdf7;border-radius:999px;padding:5px 10px;cursor:pointer;text-align:left}
+.chip:hover{background:var(--ai-bg)}
+.chat-form{display:flex;gap:6px;padding:10px;border-top:1px solid #eee7fb;background:#fff}
+.chat-form input{flex:1}
+.chat-note{font-size:10.5px;color:var(--muted);padding:0 12px 10px;background:#fff}
+.typing{align-self:flex-start;color:var(--ai);font-size:12.5px;font-weight:600}
+@media (max-width:520px){.chat-panel{right:calc(8px + env(safe-area-inset-right,0px));left:calc(8px + env(safe-area-inset-left,0px));width:auto;max-width:none}.chat-fab span{display:none}}
 @media (max-width:860px){
   .auth{grid-template-columns:1fr}
   .auth-brand{padding:20px 16px;gap:10px}
@@ -197,6 +219,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
 <body>
 <div class="proto-strip">Prototype for demonstration · synthetic data only · not connected to any carrier, DTCC or production system</div>
 <div id="app"></div>
+<div id="chat"></div>
 
 <script>
 "use strict";
@@ -410,7 +433,7 @@ function selectView() {
         <p class="muted">Pipeline, in-good-order rate and review turnaround across life and annuity.</p>
         <span class="btn btn-sm" style="align-self:flex-start;margin-top:6px">Open overview</span></a>
       <a class="card biz" href="#/ai" style="border-top-color:var(--ai)"><div class="name">AI assistant</div><div class="prod" style="color:var(--ai)">Rules decide · AI assists · People approve</div>
-        <p class="muted">See the 5 built AI features and 3 proposed ones, how every request is masked and checked, and the AI activity log.</p>
+        <p class="muted">See the 5 built AI features and 4 proposed ones, including the chat assistant, how every request is masked and checked, and the AI activity log.</p>
         <span class="btn btn-sm btn-ai" style="align-self:flex-start;margin-top:6px">Open AI assistant</span></a>
     </div>`);
 }
@@ -769,6 +792,7 @@ const AI_TASKS = {
   bi_review: { name: "Best-interest documentation review", prompt: "bi_quality_review.v1", who: "Compliance reviewer", where: "Same assistant as the suitability review, on LifeAnnx annuity best-interest records", what: "Strong / Adequate / Weak rating, documentation gaps and reviewer questions for a best-interest record.", built: true, link: "#/review" },
   case_summary: { name: "Case summary for the reviewer", prompt: "case_summary (proposed)", who: "Suitability reviewer", where: "Review queue → open a case", what: "A short brief of the client profile, the recommendation and the rule flags, so the reviewer starts from the facts.", built: false, link: "#/review" },
   doc_extract: { name: "Pre-fill from a document", prompt: "document_extraction (proposed)", who: "Sales rep", where: "Application wizard → Pre-fill from document", what: "Reads an uploaded document and proposes field values with a confidence score; the rep chooses which to apply.", built: false, link: "#/new/annuity" },
+  chat: { name: "Ask LifeAnnx chat assistant", prompt: "chat_assistant (proposed)", who: "Everyone", where: "Chat button, bottom-right of every screen", what: "Answers life insurance and annuity questions, product rules and how to use LifeAnnx in a chat. It never recommends products or judges suitability, and masks personal data typed into it.", built: false, link: "#/ai" },
   rule_qa: { name: "Product-rule questions", prompt: "product_rules_qa (proposed)", who: "Sales rep, reviewer", where: "AI assistant page", what: "Answers questions about product limits and availability from the carrier's product profiles, citing the profile.", built: false, link: "#/ai" },
 };
 const VERDICT_WORDS = ["suitable", "unsuitable", "approved", "declined", "will be issued", "best interest"];
@@ -1028,7 +1052,7 @@ function aiCenterView() {
       <div class="where">${esc(t.who)} · ${esc(t.where)}</div>
       <p style="margin:0">${esc(t.what)}</p>
       <div class="where">Prompt: <span class="code">${esc(t.prompt)}</span></div>
-      ${key !== "rule_qa" && key !== "bi_review" ? `<a class="btn btn-sm btn-ai" style="align-self:flex-start" href="${t.link}">Try it</a>` : key === "rule_qa" ? `<button class="btn btn-sm btn-ai" style="align-self:flex-start" data-scroll="qa">Try it below</button>` : `<a class="btn btn-sm btn-ai" style="align-self:flex-start" href="${t.link}">See the reviewer assistant</a>`}
+      ${key === "chat" ? `<button class="btn btn-sm btn-ai" style="align-self:flex-start" data-openchat="1">Open the chat</button>` : key !== "rule_qa" && key !== "bi_review" ?`<a class="btn btn-sm btn-ai" style="align-self:flex-start" href="${t.link}">Try it</a>` : key === "rule_qa" ? `<button class="btn btn-sm btn-ai" style="align-self:flex-start" data-scroll="qa">Try it below</button>` : `<a class="btn btn-sm btn-ai" style="align-self:flex-start" href="${t.link}">See the reviewer assistant</a>`}
     </div>`;
   return shell("overview", "ai", `
     <div class="page-head"><div><h1>AI assistant</h1><p class="muted">How Ebix LifeAnnx uses AI: <strong>rules decide, AI assists, people approve.</strong></p></div></div>
@@ -1090,6 +1114,7 @@ function wireAICenter() {
     $("#qaout").innerHTML = `<div class="ai proposed"><span class="lab">AI assistant · proposed</span><p style="margin:6px 0">${esc(answer)}</p><div class="small muted">${esc(src)} · simulated</div></div>`;
     log("AI product-rule question (proposed feature)", "—");
   };
+  document.querySelectorAll("[data-openchat]").forEach((b) => (b.onclick = () => { CHAT.open = true; renderChat(); }));
   document.querySelectorAll("[data-scroll]").forEach((b) => (b.onclick = () => document.getElementById(b.dataset.scroll).scrollIntoView({ behavior: "smooth" })));
 }
 
@@ -1264,13 +1289,221 @@ function adminView() {
     <p class="small muted" style="margin-top:10px">Separation of duties: nobody can decide a review of an application they submitted, and rule-set changes need a second approver.</p></div>`);
 }
 
+/* ---------------- chat assistant (proposed) ----------------
+   Answers general life and annuity questions, the prototype's product rules and how to use the app, from a fixed
+   knowledge base. It refuses suitability verdicts and recommendations, sends tax and legal questions to a
+   professional, and masks personal data typed into it. In the platform this would run through the server with Claude,
+   the same masking and the same answer checks; a static web page cannot hold an API key safely. */
+const KB = [
+  { id: "term", topic: "Term life", keys: ["term life", "level term", "term insurance", "what is term"], src: "Life insurance basics; product profile TL20",
+    a: "Term life insurance covers a set period, for example 20 years, and pays the death benefit only if the insured dies during that period. It usually costs less than permanent insurance and builds no cash value.\n\nIn this prototype, Example Term Life 20 accepts face amounts from $100,000 to $5,000,000 and is not available in New York.",
+    next: ["What is whole life?", "Term vs whole life?"] },
+  { id: "whole", topic: "Whole life", keys: ["whole life", "permanent life", "cash value"], src: "Life insurance basics; product profile WL-P",
+    a: "Whole life is permanent insurance: it lasts for the insured's whole life as long as premiums are paid. Premiums are usually level, and the policy builds a guaranteed cash value the owner can borrow against.\n\nIn this prototype, Example Whole Life Plus accepts face amounts from $25,000 to $1,000,000 in all states.",
+    next: ["What is universal life?", "What is term life?"] },
+  { id: "ul", topic: "Universal life", keys: ["universal life", " ul ", "guaranteed ul", "flexible premium"], src: "Life insurance basics; product profile UL-G",
+    a: "Universal life is permanent insurance with flexible premiums. Within limits, the owner can change how much and when they pay; a guaranteed (no-lapse) universal life policy keeps coverage in force if the required premiums are paid.\n\nIn this prototype, Example Guaranteed UL accepts face amounts from $50,000 to $2,000,000 in all states.",
+    next: ["What is whole life?", "What does contestability mean?"] },
+  { id: "termvswhole", topic: "Term vs whole life", keys: ["term vs whole", "term or whole", "difference between term", "term versus whole", "whole vs term"], src: "Life insurance basics",
+    a: "Term life covers a fixed period and has no cash value, so it usually costs less. Whole life lasts for life and builds cash value, so premiums are higher.\n\nWhich one fits a client depends on their needs and is part of the advisor's recommendation, not something I decide.",
+    next: ["What is term life?", "What is whole life?"] },
+  { id: "bene", topic: "Beneficiaries", keys: ["beneficiar", "primary", "contingent", "100%", "shares"], src: "Application rules: beneficiaries",
+    a: "Primary beneficiaries receive the death benefit first; contingent beneficiaries receive it only if no primary beneficiary survives. The shares within each group must add up to exactly 100%.\n\nThat is why LifeAnnx stops validation when shares total, for example, 80%: carriers return such applications as not in good order.",
+    next: ["What does NIGO mean?", "How do I validate an application?"] },
+  { id: "uw", topic: "Underwriting", keys: ["underwrit", "paramed", "medical exam", "aps", "attending physician", "requirement"], src: "Life new-business requirements",
+    a: "Underwriting is how the carrier assesses the risk before issuing a life policy. Depending on age and face amount it may order a paramedical exam (measurements, blood and urine samples), an attending physician statement (APS) from the client's doctor, and database checks.\n\nIn LifeAnnx these appear as requirements on the case, such as REQ-PARAMED and REQ-APS, with who must act.",
+    next: ["What is a HIPAA authorization?", "How does the readiness check work?"] },
+  { id: "hipaa", topic: "HIPAA authorization", keys: ["hipaa", "authorization", "medical records"], src: "Life application forms",
+    a: "A HIPAA authorization is the proposed insured's signed permission for the carrier to obtain their medical information, for example from doctors and labs. Underwriting cannot proceed without it, so a missing signature is a readiness blocker (HIPAA-AUTH).",
+    next: ["What is underwriting?", "What does NIGO mean?"] },
+  { id: "tobacco", topic: "Tobacco use", keys: ["tobacco", "smok", "nicotine", "vap"], src: "Life application questions",
+    a: "Life applications ask whether the insured used tobacco or nicotine, usually within the last 12 months. Tobacco users are generally rated in a higher premium class, and an incorrect answer can cause problems during the contestable period. The exact definitions are in each carrier's application.",
+    next: ["What does contestability mean?"] },
+  { id: "freelook", topic: "Free look", keys: ["free look", "free-look", "cooling off", "cancel the policy", "return the policy", "return the contract"], src: "General policy and contract terms",
+    a: "The free-look period is a short window after delivery, commonly 10 to 30 days depending on the state and the product, when the owner can return a policy or annuity contract and get a refund. The exact period and refund rules are in the contract and state regulations.",
+    next: ["How do surrender charges work?"] },
+  { id: "contest", topic: "Contestability", keys: ["contest", "two years", "2 years", "misrepresent"], src: "General life policy terms",
+    a: "Most life policies have a contestable period, typically two years from issue, when the carrier can review a claim and the original application for material misstatements. This is why complete, accurate answers on the application matter.",
+    next: ["Why do tobacco questions matter?"] },
+  { id: "nigo", topic: "NIGO", keys: ["nigo", "not in good order", "in good order", "rejected", "returned by the carrier"], src: "LifeAnnx validation and readiness",
+    a: "NIGO means “not in good order”: an application that is incomplete or breaks a carrier rule, so the carrier returns it and the sale is delayed.\n\nLifeAnnx catches these before submission: required fields are marked, Validate checks every carrier and firm rule, and the AI assistant explains each problem and who must fix it.",
+    next: ["How do I validate an application?", "How does the AI assistant help?"] },
+  { id: "annuity", topic: "Annuity basics", keys: ["what is an annuity", "types of annuit", "kinds of annuit", "annuity types", "what are annuities"], src: "Annuity basics",
+    a: "An annuity is a contract with an insurance company: the client pays a premium, and the money grows tax-deferred or is turned into income. The main kinds are:\n• Fixed and multi-year guaranteed (MYGA): a declared interest rate.\n• Fixed indexed (FIA): interest linked to an index such as the S&P 500, with protection from market losses.\n• Immediate (SPIA): turns a lump sum into income that starts right away.\n• Variable: invested in sub-accounts; out of scope for this prototype.",
+    next: ["What is a fixed indexed annuity?", "What is a MYGA?", "What is an immediate annuity?"] },
+  { id: "fia", topic: "Fixed indexed annuity", keys: ["indexed", "fia", " cap", "participation rate", "s&p", "point-to-point"], src: "Annuity basics; product profile FIA7",
+    a: "A fixed indexed annuity credits interest based on an index, such as the S&P 500, subject to limits like a cap or participation rate, while protecting the premium from index losses. Many allow a fixed account alongside index strategies.\n\nIn this prototype, Example Indexed Annuity 7 accepts $10,000 to $1,000,000, has a 7-year surrender period, and is not available in New York.",
+    next: ["How do surrender charges work?", "What is a free withdrawal?"] },
+  { id: "myga", topic: "MYGA", keys: ["myga", "multi-year", "multi year", "guaranteed rate", "guaranteed annuity"], src: "Annuity basics; product profile MYGA5",
+    a: "A multi-year guaranteed annuity (MYGA) pays a fixed interest rate guaranteed for a set term, for example 5 years, similar in idea to a certificate of deposit but issued by an insurer.\n\nIn this prototype, Example MYGA 5 accepts $5,000 to $2,000,000 in all states.",
+    next: ["What happens at the end of the term?", "How do surrender charges work?"] },
+  { id: "myga_end", topic: "End of a MYGA term", keys: ["end of the term", "maturity", "matures"], src: "Annuity basics",
+    a: "At the end of a MYGA's guarantee period the owner usually has a window to withdraw the money without surrender charges, renew for another term, transfer it (for example by 1035 exchange) or annuitize. The exact options are in the contract.",
+    next: ["What is a 1035 exchange?"] },
+  { id: "spia", topic: "Immediate annuity", keys: ["immediate", "spia", "income annuity", "income now"], src: "Annuity basics; product profile SPIA",
+    a: "An immediate annuity (SPIA) turns a single premium into a stream of income that starts within about a year, for life, for a set period or both. The premium is usually not accessible afterwards.\n\nIn this prototype, Example Income Annuity accepts $25,000 to $1,500,000 in all states.",
+    next: ["What payout options are there?"] },
+  { id: "surrender", topic: "Surrender charges", keys: ["surrender", "early withdrawal", "cash out", "get my money out"], src: "Annuity basics",
+    a: "A surrender charge is a fee for taking out more than the allowed amount during the first years of a deferred annuity. It usually declines each year, for example from 7% to 0% over 7 years.\n\nThis is why LifeAnnx's suitability rules flag clients who need high access to their money or have a short time horizon.",
+    next: ["What is a free withdrawal?", "What does best interest mean?"] },
+  { id: "freewd", topic: "Free withdrawals", keys: ["free withdrawal", "penalty-free", "penalty free", "10%"], src: "Annuity basics",
+    a: "Many deferred annuities let the owner withdraw part of the value each year, often around 10%, without a surrender charge. The amount and rules vary by contract. Taxes may still apply to withdrawals, so clients should check with a tax professional.",
+    next: ["How do surrender charges work?"] },
+  { id: "x1035", topic: "1035 exchange", keys: ["1035", "exchange", "replac", "switch annuit"], src: "Annuity basics; LifeAnnx suitability rule: replacement",
+    a: "A 1035 exchange moves money from one life insurance or annuity contract to another without triggering tax at the time of the exchange. Because it replaces an existing contract, firms review it carefully: surrender charges and benefits given up must be weighed.\n\nIn LifeAnnx, a 1035 exchange raises the “Replacement” warning for the reviewer.",
+    next: ["What does best interest mean?", "How does the review work?"] },
+  { id: "bi", topic: "Best interest", keys: ["best interest", "reg bi", "naic", "275", "suitability rule", "suitability standard"], src: "NAIC Suitability in Annuity Transactions Model Regulation (#275); LifeAnnx review",
+    a: "Under the NAIC annuity best-interest standard (Model Regulation #275, adopted by most states), the advisor must act in the consumer's best interest when recommending an annuity: know the client's profile, consider reasonable alternatives, disclose conflicts and document the basis for the recommendation.\n\nLifeAnnx supports this with a suitability profile, rule-based scoring, a supervisor review and a documentation-quality assistant. The decision stays with people.",
+    next: ["How does the review work?", "Is this product suitable for my client?"] },
+  { id: "payout", topic: "Payout options", keys: ["annuitiz", "payout", "period certain", "joint life", "life only", "income for life"], src: "Annuity basics; application payout section",
+    a: "Common payout options are:\n• Life only: income for the annuitant's life.\n• Life with period certain: for life, but at least for a set number of years.\n• Period certain: for a set number of years.\n• Joint life: for as long as either of two people lives.\nThe LifeAnnx annuity application captures the chosen option in the Payout step.",
+    next: ["What is an immediate annuity?"] },
+  { id: "deathben", topic: "Annuity death benefit", keys: ["death benefit", "owner dies", "annuitant dies"], src: "Annuity basics",
+    a: "Most deferred annuities pay a death benefit to the beneficiaries if the owner or annuitant dies before income starts, usually at least the contract value. Some offer enhanced death benefit riders for an extra cost. The beneficiaries' options depend on the contract and tax rules.",
+    next: ["Who are primary and contingent beneficiaries?"] },
+  { id: "h_new", topic: "Starting an application", keys: ["new application", "start an application", "create an application", "start a case", "new case"], src: "LifeAnnx help",
+    a: "Choose Life or Annuity in the top bar, then select New application (or “+ Create new application” on the dashboard). The wizard walks through each step; fields marked * are required. Use “Fill sample data” for a quick demo, or “Pre-fill from document” to see the proposed AI pre-fill.",
+    next: ["How do I validate an application?"] },
+  { id: "h_validate", topic: "Validation", keys: ["validate", "validation", "required field", "error"], src: "LifeAnnx help",
+    a: "Open the last step, Review & validate, and select Validate. LifeAnnx checks every required field and the carrier's and firm's rules, lists each problem with a link to its step, and only enables Submit when the application is in good order. Then you can ask the AI assistant to explain the problems.",
+    next: ["What does NIGO mean?", "How does the AI assistant help?"] },
+  { id: "h_review", topic: "Suitability review", keys: ["review", "approve", "reviewer", "principal", "return to rep"], src: "LifeAnnx help",
+    a: "Submitted annuity applications go to the Review queue. A suitability reviewer sees the score, the rule findings and an optional AI documentation review, then approves or returns the case with a written rationale. Nobody can decide a case they submitted themselves.",
+    next: ["What does best interest mean?"] },
+  { id: "h_ready", topic: "Readiness check", keys: ["readiness", "ready to submit"], src: "LifeAnnx help",
+    a: "On a life case, select Run readiness check. LifeAnnx lists blockers and warnings with an owner and a fix for each, such as a missing HIPAA authorization. The AI assistant can then explain the findings and draft a message to the agent.",
+    next: ["What is a HIPAA authorization?"] },
+  { id: "h_ai", topic: "AI assistant", keys: ["ai assistant", "how does ai", "ai help", "ai feature", "artificial intelligence"], src: "LifeAnnx AI assistant page",
+    a: "LifeAnnx's principle is: rules decide, AI assists, people approve. The AI explains validation problems, reviews how well a file is documented and drafts messages. Personal data is masked before anything is sent, every answer is checked, and a person accepts or dismisses it. See the AI assistant page for all features.",
+    next: ["Is this product suitable for my client?"] },
+  { id: "h_persona", topic: "Personas", keys: ["persona", "switch user", "role", "who can"], src: "LifeAnnx help",
+    a: "Use the “As” menu in the top bar to switch demo persona: sales rep, suitability reviewer, operations analyst or administrator. Each role sees only what it may do, which shows role-based access.",
+    next: ["How does the review work?"] },
+  { id: "hello", topic: "Greeting", keys: ["hello", " hi ", " hey ", " help ", "what can you do"], src: "",
+    a: "Hello! I can explain life insurance and annuity basics, look up the products on this prototype's shelf, and show you how to use LifeAnnx. I can't recommend products or say whether something is suitable for a client; that is the advisor's and reviewer's job.",
+    next: [] },
+];
+
+const CHAT_START = {
+  life: ["What is term life?", "Who are primary and contingent beneficiaries?", "What is a paramedical exam?", "Which life products can I sell in New York?"],
+  annuity: ["What is a fixed indexed annuity?", "How do surrender charges work?", "What is a 1035 exchange?", "What does best interest mean?"],
+  other: ["What is an annuity?", "Term vs whole life?", "How do I start a new application?", "Is this product suitable for my client?"],
+};
+const CHAT = { open: false, msgs: [], busy: false };
+
+function maskPII(text) {
+  let found = [];
+  let t = text.replace(/\b\d{3}-?\d{2}-?\d{4}\b/g, () => { found.push("a Social Security number"); return "[REDACTED]"; });
+  t = t.replace(/\b(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|\d{4}-\d{2}-\d{2})\b/g, () => { found.push("a date of birth"); return "[REDACTED]"; });
+  t = t.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, () => { found.push("an email address"); return "[REDACTED]"; });
+  t = t.replace(/\b\d{9,17}\b/g, () => { found.push("an account number"); return "[REDACTED]"; });
+  return { text: t, found: [...new Set(found)] };
+}
+
+function productAnswer(q) {
+  const all = [...PRODUCTS.life.map((p) => ({ ...p, biz: "life" })), ...PRODUCTS.annuity.map((p) => ({ ...p, biz: "annuity" }))];
+  const ny = /new york|\bny\b/.test(q);
+  if (ny && /(which|what|can i|list|available)/.test(q)) {
+    const want = /annuit/.test(q) ? ["annuity"] : /life/.test(q) ? ["life"] : ["life", "annuity"];
+    const ok = all.filter((p) => want.includes(p.biz) && !p.states.includes("except NY"));
+    const no = all.filter((p) => want.includes(p.biz) && p.states.includes("except NY"));
+    return { topic: "Products available in New York", src: `Product profiles ${all.filter((p) => want.includes(p.biz)).map((p) => p.code).join(", ")}`,
+      a: `Available in New York: ${ok.map((p) => p.name).join(", ") || "none"}.\nNot available in New York: ${no.map((p) => p.name).join(", ") || "none"}.\n\nLifeAnnx blocks an application for an unavailable state at validation, as a carrier rule.`,
+      next: ["What is term life?", "What is a MYGA?"] };
+  }
+  const names = { tl20: "TL20", "term life 20": "TL20", "guaranteed ul": "UL-G", "whole life plus": "WL-P", fia7: "FIA7", "indexed annuity 7": "FIA7", myga5: "MYGA5", "myga 5": "MYGA5", "income annuity": "SPIA", spia: "SPIA" };
+  const key = Object.keys(names).find((k) => q.includes(k));
+  if (!key || !/(minimum|maximum|limit|range|how much|available|sell|state|amount|premium|face)/.test(q)) return null;
+  const p = all.find((x) => x.code === names[key]);
+  return { topic: `Product ${p.code}`, src: `Product profile ${p.code} (fictional carrier)`,
+    a: `${p.name} (${p.kind}) accepts ${p.biz === "life" ? "face amounts" : "premiums"} from ${money(p.min)} to ${money(p.max)} and is available in: ${p.states}.`,
+    next: ["Which life products can I sell in New York?"] };
+}
+
+function chatAnswer(raw) {
+  const q = ` ${raw.toLowerCase().replace(/\s+/g, " ")} `;
+  if (/\b(is|are)\b.*\b(suitable|unsuitable|appropriate|a good (fit|choice|idea)|the right (product|annuity|policy|choice))\b|\b(is|are)\b.*\bbest\b(?! interest)|\bshould (i|my client|he|she|they) (buy|choose|get|pick|sell)\b|\brecommend|\bwhich (product|annuity|policy) should\b/.test(q)) {
+    return { topic: "Suitability question (declined)", guard: true, src: "Guardrail: no suitability verdicts or recommendations",
+      a: "I can't say whether a product is suitable or recommend one. That decision belongs to the advisor and, for annuities, the reviewing principal, based on the client's full profile and the firm's rules.\n\nI can explain a product's features, surrender charges or payout options, or how the LifeAnnx suitability review works.",
+      next: ["How does the review work?", "What does best interest mean?"] };
+  }
+  if (/\b(tax|taxes|taxable|irs|legal|lawyer|attorney|estate plan)/.test(q)) {
+    const hit = KB.find((k) => k.keys.some((w) => q.includes(w)));
+    return { topic: "Tax or legal question", guard: true, src: "Guardrail: no tax or legal advice",
+      a: `${hit ? hit.a + "\n\n" : ""}For tax or legal questions about a specific client, please consult a qualified tax adviser or attorney. I can only give general information.`,
+      next: ["What is a 1035 exchange?"] };
+  }
+  const prod = productAnswer(q);
+  if (prod) return prod;
+  let best = null, score = 0;
+  KB.forEach((k) => {
+    const s = k.keys.reduce((n, w) => n + (q.includes(w) ? w.length : 0), 0);
+    if (s > score) { score = s; best = k; }
+  });
+  if (best) return { topic: best.topic, src: best.src, a: best.a, next: best.next };
+  return { topic: "Not understood", src: "",
+    a: "I'm not sure about that one. I can help with life insurance and annuity basics, the products on this prototype's shelf, and how to use LifeAnnx. Try one of these:",
+    next: ["What is an annuity?", "What is term life?", "How do I start a new application?"] };
+}
+
+function chatContext() {
+  const a = (location.hash || "").split("/")[1];
+  if (a === "life" || (a === "new" && location.hash.includes("life"))) return "life";
+  if (a === "annuity" || a === "review" || (a === "new" && location.hash.includes("annuity"))) return "annuity";
+  if (a === "case") { const c = S.db.cases.find((x) => x.id === location.hash.split("/")[2]); if (c) return c.biz; }
+  return "other";
+}
+
+function chatAsk(text) {
+  const clean = text.trim();
+  if (!clean || CHAT.busy) return;
+  if (S.ai.mode === "off") { toast("AI assistance is switched off"); return; }
+  const m = maskPII(clean);
+  CHAT.msgs.push({ who: "user", text: m.text });
+  CHAT.busy = true;
+  renderChat();
+  setTimeout(() => {
+    const r = chatAnswer(m.text);
+    CHAT.msgs.push({ who: "bot", text: r.a, src: r.src, next: r.next || [], warn: m.found.length ? `For privacy I hid ${m.found.length > 1 ? m.found.slice(0, -1).join(", ") + " and " + m.found[m.found.length - 1] : m.found[0]} before answering. Please don't type personal data into the chat.` : "" });
+    CHAT.busy = false;
+    log(`Chat assistant answered: ${r.topic}${r.guard ? " (guardrail)" : ""}${m.found.length ? " (personal data masked)" : ""}`, "—");
+    renderChat(true);
+  }, 650);
+}
+
+function renderChat(focus = false) {
+  const host = $("#chat");
+  if (!host) return;
+  if (!S.user || (location.hash || "#/login").startsWith("#/login")) { host.innerHTML = ""; return; }
+  const fab = `<button class="chat-fab" id="chatfab" aria-expanded="${CHAT.open}" aria-controls="chatpanel">💬 <span>${CHAT.open ? "Close" : "Ask LifeAnnx"}</span></button>`;
+  if (!CHAT.open) { host.innerHTML = fab; $("#chatfab").onclick = () => { CHAT.open = true; renderChat(true); }; return; }
+  const ctx = chatContext();
+  const off = S.ai.mode === "off";
+  const welcome = `<div class="msg bot">Hi ${esc(me().name.split(" ")[0])}! I answer questions about life insurance, annuities, this prototype's products and how to use LifeAnnx. I don't recommend products or judge suitability.<div class="chips" style="margin-top:8px">${CHAT_START[ctx].map((q) => `<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div></div>`;
+  const msgs = CHAT.msgs.map((m, i) => m.who === "user" ? `<div class="msg user">${esc(m.text)}</div>`
+    : `<div class="msg bot">${esc(m.text)}${m.warn ? `<span class="warn">${esc(m.warn)}</span>` : ""}${m.src ? `<span class="src">Source: ${esc(m.src)}</span>` : ""}${i === CHAT.msgs.length - 1 && m.next.length ? `<div class="chips" style="margin-top:8px">${m.next.map((q) => `<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>` : ""}</div>`).join("");
+  host.innerHTML = `${fab}
+    <section class="chat-panel" id="chatpanel" role="dialog" aria-label="Ask LifeAnnx chat assistant">
+      <div class="chat-top"><div><div class="t">Ask LifeAnnx</div><div class="s">Life &amp; annuity assistant · proposed feature, simulated</div></div><button id="chatx" aria-label="Close chat">×</button></div>
+      <div class="chat-log" id="chatlog" aria-live="polite">${off ? `<div class="msg bot">AI assistance is switched off by the administrator (AI assistant page).</div>` : welcome + msgs}${CHAT.busy ? '<div class="typing">Ask LifeAnnx is typing…</div>' : ""}</div>
+      <form class="chat-form" id="chatform"><input id="chatin" placeholder="Ask about life insurance or annuities…" aria-label="Your question" autocomplete="off" ${off ? "disabled" : ""}><button class="btn btn-sm btn-ai" type="submit" ${off ? "disabled" : ""}>Send</button></form>
+      <div class="chat-note">General information from a fixed knowledge base and the prototype's fictional products. Not financial, tax or legal advice. Don't enter personal data.</div>
+    </section>`;
+  $("#chatfab").onclick = () => { CHAT.open = false; renderChat(); };
+  $("#chatx").onclick = () => { CHAT.open = false; renderChat(); };
+  $("#chatform").onsubmit = (e) => { e.preventDefault(); const v = $("#chatin").value; $("#chatin").value = ""; chatAsk(v); };
+  host.querySelectorAll("[data-q]").forEach((b) => (b.onclick = () => chatAsk(b.dataset.q)));
+  const log_ = $("#chatlog"); log_.scrollTop = log_.scrollHeight;
+  if (focus && !CHAT.busy) $("#chatin")?.focus({ preventScroll: true });
+}
+
 /* ---------------- router ---------------- */
 function route() {
   const h = location.hash || "#/login";
   const [, a, b] = h.split("/");
   const app = $("#app");
   if (!S.user && a !== "login") return go("#/login");
-  if (a === "login") { app.innerHTML = loginView(); wireLogin(); window.scrollTo(0, 0); return; }
+  if (a === "login") { app.innerHTML = loginView(); wireLogin(); CHAT.open = false; CHAT.msgs = []; renderChat(); window.scrollTo(0, 0); return; }
   const u = me();
   let html, after = () => {};
   const denied = (what) => shell("select", "", `<div class="card"><h2>Not available for your role</h2><p class="muted" style="margin-top:6px">${esc(u.name)} (${esc(u.role)}) cannot ${what}. Switch persona in the top bar to try another role.</p></div>`);
@@ -1301,6 +1534,7 @@ function route() {
   wireShell();
   after();
   wireAI();
+  renderChat();
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);

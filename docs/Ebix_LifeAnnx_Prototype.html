@@ -149,6 +149,39 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1b1f24;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;z-index:20;box-shadow:0 8px 24px rgba(0,0,0,.2)}
 .empty{color:var(--muted);padding:12px 0}
 
+/* AI assistance */
+.ai-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.ai-head h3{font-size:14px}
+.ai-meta{font-size:11.5px;color:var(--muted);margin-top:4px}
+.ai-label{display:block;font-size:11.5px;font-weight:700;color:var(--ai);margin-top:8px}
+.ai-label.fb{color:var(--warning)}
+.ai-items{list-style:none;margin:10px 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.ai-items li{background:#fff;border:1px solid #e6dcfa;border-radius:8px;padding:8px 10px}
+.code{font-family:ui-monospace,Consolas,monospace;font-size:12px;font-weight:700}
+.fix{font-size:12.5px;color:var(--muted);margin-top:3px}
+.ai pre{white-space:pre-wrap;font:inherit;background:#fff;border:1px solid #e6dcfa;border-radius:8px;padding:10px;margin:8px 0}
+.ai pre.json{font-family:ui-monospace,Consolas,monospace;font-size:11.5px}
+.ai details{margin-top:10px;font-size:13px}
+.ai summary{cursor:pointer;color:var(--ai);font-weight:600}
+.checks{list-style:none;margin:6px 0;padding:0;display:flex;flex-direction:column;gap:3px;font-size:12.5px}
+.checks li::before{content:"✓ ";color:var(--success);font-weight:700}
+.checks li.no::before{content:"✗ ";color:var(--danger)}
+.ai-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.ai-actions input{width:auto;flex:1;min-width:160px}
+.ai-decided{margin-top:10px;font-size:12.5px;padding:6px 10px;border-radius:7px;background:#fff;border:1px solid #e6dcfa}
+.ai-working{display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--ai);font-weight:600}
+.spin{width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}}
+.pipe{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pipe .p{font-size:12.5px;padding:6px 10px;border-radius:8px;background:var(--ai-bg);color:var(--ai);border:1px solid #e6dcfa;font-weight:600}
+.pipe .p.h{background:var(--success-bg);color:var(--success);border-color:transparent}
+.pipe .arr{color:var(--muted)}
+.feat{display:flex;flex-direction:column;gap:6px}
+.feat .where{font-size:12px;color:var(--muted)}
+.proposed{border-style:dashed}
+.b-prop{background:#fff;color:var(--warning);border:1px dashed var(--warning)}
+.xtable td,.xtable th{padding:6px 8px}
 @media (max-width:860px){
   .auth{grid-template-columns:1fr}
   .auth-brand{padding:20px 16px;gap:10px}
@@ -228,6 +261,8 @@ function seed() {
       { t: d(2), u: "rep2", a: "Submitted application", ref: "AX-2033" },
       { t: d(1), u: "rep", a: "Submitted application", ref: "LA-1036" },
     ],
+    ai: [],
+    aiSeq: 100,
   };
 }
 
@@ -235,6 +270,9 @@ const KEY = "ebix-lifeannx-proto-v1";
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { S = null; }
 if (!S || !S.db) S = { user: null, db: seed() };
+if (!S.db.ai) { S.db.ai = []; S.db.aiSeq = 100; } // demo data saved before the AI features existed
+if (!S.ai) S.ai = { mode: "model", invalid: false };
+S.db.ai = S.db.ai.filter((o) => o.status !== "working"); // a request cut off by closing the page
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 let draft = null; // in-progress wizard (not persisted until saved)
 
@@ -274,6 +312,7 @@ function shell(biz, active, body) {
     links.push([`#/products/${biz}`, "Products", "products"]);
   }
   if (can("review")) links.push(["#/review", "Review queue", "review"]);
+  links.push(["#/ai", "AI assistant", "ai"]);
   if (can("audit")) links.push(["#/audit", "Audit trail", "audit"]);
   if (can("admin")) links.push(["#/admin", "Users & roles", "admin"]);
   return `
@@ -370,6 +409,9 @@ function selectView() {
       <a class="card biz ov" href="#/overview"><div class="name">Executive overview</div><div class="prod" style="color:var(--muted)">Both businesses</div>
         <p class="muted">Pipeline, in-good-order rate and review turnaround across life and annuity.</p>
         <span class="btn btn-sm" style="align-self:flex-start;margin-top:6px">Open overview</span></a>
+      <a class="card biz" href="#/ai" style="border-top-color:var(--ai)"><div class="name">AI assistant</div><div class="prod" style="color:var(--ai)">Rules decide · AI assists · People approve</div>
+        <p class="muted">See the 5 built AI features and 3 proposed ones, how every request is masked and checked, and the AI activity log.</p>
+        <span class="btn btn-sm btn-ai" style="align-self:flex-start;margin-top:6px">Open AI assistant</span></a>
     </div>`);
 }
 
@@ -586,10 +628,9 @@ function wizardView(biz) {
               <ul class="errlist">${steps.map((s, i) => miss[s.id].map((m) => `<li><a href="#" data-step="${i}">${esc(s.title)}</a>: ${esc(m.msg)}</li>`).join("")).join("")}</ul></div>`
           : `<div class="banner banner-ok"><strong>In good order.</strong> All required fields are complete and every carrier and firm rule passed.</div>`
         : `<div class="banner banner-info">Select <strong>Validate</strong> to check the application.</div>`}
-      <div class="ai" style="margin-top:12px"><div class="lab">AI assistant · explains, never decides</div>
-        <p style="margin:6px 0 0" id="aitext">${draft.validated && total
-          ? `The application is not in good order mainly because ${esc(firstReason(miss, steps))}. Fixing the items above in order will clear the validation. The rules engine, not the assistant, decides whether it passes.`
-          : draft.validated ? "Everything required is present. Submitting sends it to the next step; a person still approves it." : "After validation, the assistant explains in plain language why something failed and how to fix it."}</p></div>
+      <div style="margin-top:12px">${draft.validated && total && draft.id
+        ? aiPanel("nigo_explanation", draft.id, `The rules found ${total} item${total > 1 ? "s" : ""} to fix. Ask the AI assistant to explain each one in plain language, say who must fix it, and draft a note to the client.`)
+        : `<div class="ai"><span class="lab">AI assistant</span><p style="margin:6px 0 0">${draft.validated ? "Everything required is present, so there is nothing to explain. Submitting sends it on; a person still approves it." : `Select <strong>Validate</strong>. If the rules find problems, the AI assistant can explain each one and draft a note to the client.`}</p></div>`}</div>
       <div class="row between" style="margin-top:20px">
         <button class="btn" id="back">Back</button>
         <div class="row"><button class="btn" id="savedraft">Save draft</button><button class="btn btn-primary" id="validate">Validate</button>
@@ -599,12 +640,34 @@ function wizardView(biz) {
   return shell(biz, "new", `
     <div class="page-head"><div><h1>${draft.id ? `Continue ${draft.id}` : `New ${biz === "life" ? "life insurance" : "annuity"} application`}</h1>
       <p class="muted">${esc(me().firm)} · ${CARRIER}</p></div>
-      <button class="btn btn-sm" id="fill">Fill sample data</button></div>
+      <div class="row"><button class="btn btn-sm btn-ai" id="xopen">Pre-fill from document (AI · proposed)</button><button class="btn btn-sm" id="fill">Fill sample data</button></div></div>
+    ${draft.extract ? extractPanel(biz) : ""}
     <div class="wizard"><div class="card"><ol class="steps">${nav}</ol></div><div class="card">${body}</div></div>`);
 }
-function firstReason(miss, steps) {
-  for (const s of steps) if (miss[s.id].length) return `${s.title.toLowerCase()} is incomplete (${miss[s.id][0].msg.replace(/\.$/, "").toLowerCase()})`;
-  return "";
+/* Proposed: AI reads an uploaded document and proposes field values; the rep chooses what to apply. */
+const SAMPLE_DOCS = {
+  life: [
+    { id: "dl", name: "Driver's licence (sample image)", fields: [["first", "First name", "Nora", 0.98], ["last", "Last name", "Hughes", 0.98], ["dob", "Date of birth", "1984-06-12", 0.95], ["state", "Signing state", "TX", 0.91]] },
+    { id: "pol", name: "Existing policy summary (sample PDF)", fields: [["amount", "Face amount ($)", "500000", 0.88], ["b1name", "Primary beneficiary", "Liam Hughes", 0.93], ["b1rel", "Relationship", "Spouse", 0.86], ["b1pct", "Share (%)", "100", 0.9]] },
+  ],
+  annuity: [
+    { id: "dl", name: "Driver's licence (sample image)", fields: [["first", "Owner first name", "Walter", 0.98], ["last", "Owner last name", "Grant", 0.98], ["dob", "Owner date of birth", "1958-02-03", 0.95], ["state", "Signing state", "VA", 0.92]] },
+    { id: "stmt", name: "Prior annuity statement (sample PDF)", fields: [["amount", "Initial premium ($)", "150000", 0.84], ["source", "Source of funds", "1035 exchange", 0.79]] },
+  ],
+};
+function extractPanel(biz) {
+  const x = draft.extract;
+  const doc = SAMPLE_DOCS[biz].find((d) => d.id === x.doc);
+  return `<div class="ai proposed" style="margin-bottom:16px">
+    <div class="ai-head"><div><span class="lab">AI assistant · proposed</span><h3>Pre-fill from a document</h3></div><button class="btn btn-sm" id="xclose">Close</button></div>
+    <p class="small" style="margin:6px 0">Choose a sample document. The assistant reads it and proposes values with a confidence score; nothing is filled in until you apply it.</p>
+    <div class="row">${SAMPLE_DOCS[biz].map((d) => `<button class="btn btn-sm ${x.doc === d.id ? "btn-ai" : ""}" data-xdoc="${d.id}">${esc(d.name)}</button>`).join("")}</div>
+    ${doc ? `<div class="table-wrap"><table class="xtable" style="margin-top:10px;background:#fff"><thead><tr><th></th><th>Field</th><th>Proposed value</th><th>Confidence</th></tr></thead><tbody>
+      ${doc.fields.map(([id, label, val, conf]) => `<tr><td><input type="checkbox" data-xf="${id}" ${conf >= 0.85 ? "checked" : ""} aria-label="Apply ${esc(label)}"></td><td>${esc(label)}</td><td class="strong">${esc(val)}</td><td><span class="badge ${conf >= 0.9 ? "b-ok" : conf >= 0.85 ? "b-info" : "b-warn"}">${Math.round(conf * 100)}%</span></td></tr>`).join("")}
+      </tbody></table></div>
+      <p class="small muted" style="margin:6px 0">Values under 85% confidence are left unticked for the rep to check. Simulated in this prototype.</p>
+      <button class="btn btn-sm btn-primary" id="xapply">Apply selected values</button>` : ""}
+  </div>`;
 }
 function fieldHtml(f, err) {
   const v = draft.data[f.id] ?? "";
@@ -642,6 +705,19 @@ function wireWizard(biz) {
   on("next", () => { draft.step += 1; route(); });
   on("back", () => { draft.step = Math.max(0, draft.step - 1); route(); });
   on("fill", () => { draft.data = { ...SAMPLE[biz], ...Object.fromEntries(Object.entries(draft.data).filter(([, v]) => v !== "")) }; toast("Sample data filled in — try clearing a field, then Validate"); route(); });
+  on("xopen", () => { draft.extract = { doc: null }; route(); });
+  on("xclose", () => { draft.extract = null; route(); });
+  document.querySelectorAll("[data-xdoc]").forEach((b) => (b.onclick = () => { draft.extract.doc = b.dataset.xdoc; route(); }));
+  on("xapply", () => {
+    const doc = SAMPLE_DOCS[biz].find((d) => d.id === draft.extract.doc);
+    const picked = [...document.querySelectorAll("[data-xf]")].filter((c) => c.checked).map((c) => c.dataset.xf);
+    doc.fields.filter(([id]) => picked.includes(id)).forEach(([id, , val]) => (draft.data[id] = val));
+    draft.extract = null;
+    const c = persistDraft("Draft");
+    log(`AI pre-fill applied from ${doc.name} (${picked.length} field(s), proposed feature)`, c.id);
+    toast(`${picked.length} value(s) applied — check them, then continue`);
+    route();
+  });
   on("savedraft", () => { const c = persistDraft("Draft"); toast(`Draft ${c.id} saved`); route(); });
   on("validate", () => {
     draft.validated = true;
@@ -680,6 +756,343 @@ function findings(c) {
   return f;
 }
 
+/* ---------------- AI assistance ----------------
+   Mirrors the platform's AI design: the task's fields are minimised and masked, the model's answer is validated
+   (format, every code covered, no invented codes, no verdict words), retried once, and replaced by rule-based text
+   if it still fails. A person accepts or dismisses every output. In this prototype the text is produced in the
+   page; the platform calls Claude when an administrator configures it. */
+const AI_TASKS = {
+  nigo_explanation: { name: "Explain validation results", prompt: "nigo_explanation.v1", who: "Sales rep", where: "Application wizard → Review & validate", what: "One plain-language explanation and fix per failed check, who owns the fix, and a draft note to the client.", built: true, link: "#/new/annuity" },
+  doc_review: { name: "Suitability documentation review", prompt: "documentation_review.v1", who: "Suitability reviewer", where: "Review queue → open a case", what: "Rates how well the file documents the recommendation (Strong / Adequate / Weak), lists gaps by code and suggests questions for the rep. Never says whether the product suits the client.", built: true, link: "#/review" },
+  readiness_explain: { name: "Explain readiness findings", prompt: "nigo_explain.v1", who: "Case manager", where: "Life case → NIGO readiness", what: "Why each readiness finding matters to the carrier and exactly what to collect or correct.", built: true, link: "#/case/LA-1032" },
+  agent_message: { name: "Draft message to the agent", prompt: "agent_message.v1", who: "Case manager", where: "Life case → NIGO readiness", what: "A courteous message to the writing agent covering every finding, blockers first, referring to the client only as “your client”.", built: true, link: "#/case/LA-1032" },
+  bi_review: { name: "Best-interest documentation review", prompt: "bi_quality_review.v1", who: "Compliance reviewer", where: "Same assistant as the suitability review, on LifeAnnx annuity best-interest records", what: "Strong / Adequate / Weak rating, documentation gaps and reviewer questions for a best-interest record.", built: true, link: "#/review" },
+  case_summary: { name: "Case summary for the reviewer", prompt: "case_summary (proposed)", who: "Suitability reviewer", where: "Review queue → open a case", what: "A short brief of the client profile, the recommendation and the rule flags, so the reviewer starts from the facts.", built: false, link: "#/review" },
+  doc_extract: { name: "Pre-fill from a document", prompt: "document_extraction (proposed)", who: "Sales rep", where: "Application wizard → Pre-fill from document", what: "Reads an uploaded document and proposes field values with a confidence score; the rep chooses which to apply.", built: false, link: "#/new/annuity" },
+  rule_qa: { name: "Product-rule questions", prompt: "product_rules_qa (proposed)", who: "Sales rep, reviewer", where: "AI assistant page", what: "Answers questions about product limits and availability from the carrier's product profiles, citing the profile.", built: false, link: "#/ai" },
+};
+const VERDICT_WORDS = ["suitable", "unsuitable", "approved", "declined", "will be issued", "best interest"];
+const CLIENT_STEPS = new Set(["insured", "owner", "beneficiaries", "health", "suitability"]);
+const LIFE_FINDINGS = {
+  "AGE-DOB": { level: "blocker", owner: "advisor", msg: "Stated age does not match the date of birth on the signed date.", fix: "Confirm the date of birth with the client and correct the stated age (age last birthday)." },
+  "BENE-100": { level: "blocker", owner: "advisor", msg: "Primary beneficiary shares do not total 100%.", fix: "Correct the primary beneficiary percentages so they total exactly 100%." },
+  "HEALTH-DTL": { level: "blocker", owner: "client", msg: "A health question answered “Yes” has no details.", fix: "Complete the details (condition, dates, treatment, physician) for every “Yes” answer." },
+  "HIPAA-AUTH": { level: "blocker", owner: "client", msg: "HIPAA authorization is not signed.", fix: "Obtain the proposed insured's signed HIPAA authorization." },
+  "PROD-APPT": { level: "blocker", owner: "case manager", msg: "Producer is not appointed with the carrier.", fix: "Submit the carrier appointment request and confirm it before submission." },
+  "SIG-AGENT": { level: "blocker", owner: "advisor", msg: "Agent / producer signature is missing.", fix: "Have the writing agent sign the application and agent report." },
+  "REQ-APS": { level: "warning", owner: "carrier", msg: "Attending physician statement is still outstanding.", fix: "Follow up with the physician's office; the carrier ordered it on submission." },
+  "REQ-PARAMED": { level: "warning", owner: "client", msg: "Paramedical exam is not completed yet.", fix: "Confirm the exam appointment with the client and the examiner." },
+};
+const LIFE_SEED_FINDINGS = { "LA-1032": ["AGE-DOB", "BENE-100", "HEALTH-DTL", "HIPAA-AUTH", "PROD-APPT", "SIG-AGENT"], "LA-1036": ["REQ-APS", "REQ-PARAMED"], "LA-1031": ["REQ-PARAMED"], "LA-1034": [] };
+const DOC_QUESTIONS = {
+  Concentration: "How does the client keep enough liquid money outside this annuity, and where is that recorded?",
+  Liquidity: "How will the client meet the stated need for access to funds during the surrender period?",
+  "Time horizon": "Why does a 7-year surrender period fit a time horizon under 5 years?",
+  "Senior investor": "Was a trusted contact present, and how was the product explained to the client?",
+  Replacement: "Which surrender charges and benefits does the client give up in the existing contract, and why is the exchange better?",
+};
+
+function lifeFindings(c) {
+  let codes = LIFE_SEED_FINDINGS[c.id];
+  if (!codes) {
+    codes = [];
+    if (c.data) {
+      const miss = missingFor("life", c.data);
+      if (miss.beneficiaries.length) codes.push("BENE-100");
+      if (["Draft", "In good order"].includes(c.status)) codes.push("HIPAA-AUTH", "SIG-AGENT");
+    }
+    if (["Submitted", "Underwriting"].includes(c.status)) codes.push("REQ-APS");
+  }
+  return codes.map((code) => ({ code, ...LIFE_FINDINGS[code] }));
+}
+
+function wizardResults(biz, data) {
+  const miss = missingFor(biz, data);
+  const out = [];
+  STEPS[biz].forEach((s) => miss[s.id].forEach((m, i) => {
+    const f = m.field && s.fields.find((x) => x.id === m.field);
+    const carrierRule = /carrier rule/.test(m.msg);
+    const code = f ? `REQ-${s.id}-${f.id}`.toUpperCase() : carrierRule ? `CARRIER-${s.id.toUpperCase()}-${i + 1}` : /100%/.test(m.msg) ? `SUM100-${s.id.toUpperCase()}` : `RULE-${s.id.toUpperCase()}-${i + 1}`;
+    const owner = carrierRule ? "carrier" : /training|licensed/.test(m.msg) ? "compliance" : CLIENT_STEPS.has(s.id) ? "client" : "rep";
+    out.push({ code, step: s.title, msg: m.msg, owner, label: f ? f.label : null });
+  }));
+  return out;
+}
+
+function caseOrDraftData(ref) {
+  if (draft && draft.id === ref) return { biz: draft.biz, data: draft.data };
+  const c = S.db.cases.find((x) => x.id === ref);
+  return c ? { biz: c.biz, data: c.data || {}, c } : { biz: "annuity", data: {} };
+}
+
+function premiumBand(n) {
+  const v = Number(n || 0);
+  return !v ? "not given" : v < 50000 ? "under $50k" : v < 250000 ? "$50k–$250k" : v < 1000000 ? "$250k–$1M" : "$1M and over";
+}
+
+/* What is sent to the model: only the task's fields, with personal data masked. */
+function maskedInput(task, ref, codes) {
+  const { biz, data, c } = caseOrDraftData(ref);
+  const base = { business: biz, product_type: prod(biz, data.product || c?.product).kind || "—", state: data.state || c?.state || "—" };
+  const personal = { client_name: "[CLIENT]", date_of_birth: "[REDACTED]", email: "[REDACTED]" };
+  if (task === "doc_review" || task === "case_summary" || task === "bi_review") {
+    return { ...base, ...personal, age_band: c?.age ? `${Math.floor(c.age / 10) * 10}s` : "—", premium_band: premiumBand(c?.amount), objective: c?.objective, horizon: c?.horizon, liquidity: c?.liquidity, source_of_funds: c?.source, checks: codes };
+  }
+  return { ...base, ...personal, results: codes };
+}
+
+function generate(task, ref) {
+  const { biz, data, c } = caseOrDraftData(ref);
+  if (task === "nigo_explanation") {
+    const r = wizardResults(biz, data);
+    const clientItems = r.filter((x) => x.owner === "client");
+    return {
+      codes: r.map((x) => x.code),
+      out: {
+        summary: `${r.length} item${r.length === 1 ? "" : "s"} to fix before this application is in good order. Most are ${clientItems.length > r.length / 2 ? "details only the client can give" : "entries the rep can complete"}.`,
+        items: r.map((x) => ({ code: x.code, owner: x.owner,
+          explanation: x.label ? `${x.label} is missing in ${x.step}. The carrier needs it to process the application, so validation stops here.` : `${x.msg.replace(/\.$/, "")}.`,
+          fix: x.label ? `Enter ${x.label.toLowerCase()} in the ${x.step} step, then validate again.` : x.owner === "carrier" ? "Choose another product, amount or state that the carrier's rules allow." : "Correct the values in that step, then validate again." })),
+        client_note: clientItems.length ? `Dear [CLIENT],\n\nTo complete your application we still need:\n${clientItems.map((x) => `- ${x.label || x.msg.replace(/\.$/, "")}`).join("\n")}\n\nThank you.` : "No information is needed from the client.",
+      },
+    };
+  }
+  if (task === "doc_review" || task === "bi_review") {
+    const f = findings(c);
+    const flagged = f.filter((x) => x.level !== "pass");
+    const quality = flagged.some((x) => x.level === "blocker") || flagged.length >= 3 ? "Weak" : flagged.length ? "Adequate" : "Strong";
+    return {
+      codes: flagged.map((x) => `DOC-${x.rule.toUpperCase().replace(/\s+/g, "-")}`),
+      out: { quality, summary: flagged.length ? `${flagged.length} documentation point${flagged.length > 1 ? "s" : ""} need attention before the reviewer decides.` : "The file documents each part of the recommendation.",
+        gaps: flagged.map((x) => ({ code: `DOC-${x.rule.toUpperCase().replace(/\s+/g, "-")}`, description: x.msg })),
+        questions: flagged.map((x) => DOC_QUESTIONS[x.rule]).filter(Boolean) },
+    };
+  }
+  if (task === "readiness_explain" || task === "agent_message") {
+    const fs = (c.readiness?.findings || lifeFindings(c)).slice().sort((a, b) => (a.level === "blocker" ? 0 : 1) - (b.level === "blocker" ? 0 : 1));
+    const blockers = fs.filter((x) => x.level === "blocker").length;
+    if (task === "readiness_explain") {
+      return { codes: fs.map((x) => x.code), out: { summary: `${blockers} blocker(s) and ${fs.length - blockers} warning(s). Blockers must be cleared before submission.`,
+        items: fs.map((x) => ({ code: x.code, owner: x.owner, explanation: `${x.msg} Carriers return cases with this as not in good order.`, fix: x.fix })) } };
+    }
+    return { codes: fs.map((x) => x.code), out: { message: `Hello,\n\nCase ${c.id} needs the following before it can be submitted in good order:\n\n${fs.map((x) => `- [${x.code}] ${x.msg} ${x.fix}`).join("\n")}\n\nPlease send the corrected items for your client, or reply with any questions.\n\nThank you.` } };
+  }
+  if (task === "case_summary") {
+    const f = findings(c);
+    const pct = c.worth ? Math.round((Number(c.amount) / Number(c.worth)) * 100) : null;
+    return { codes: f.filter((x) => x.level !== "pass").map((x) => `DOC-${x.rule.toUpperCase().replace(/\s+/g, "-")}`),
+      out: { bullets: [
+        `Client in their ${c.age ? Math.floor(c.age / 10) * 10 + "s" : "—"}; objective “${c.objective || "—"}”, horizon ${c.horizon || "—"}, liquidity need ${c.liquidity || "—"}.`,
+        `Recommendation: ${prod("annuity", c.product).name}, premium ${premiumBand(c.amount)}${pct != null ? ` (${pct}% of liquid net worth)` : ""}, funded by ${c.source || "—"}.`,
+        `Rule flags: ${f.filter((x) => x.level !== "pass").map((x) => x.rule).join(", ") || "none"}. Suitability score ${c.score}/100 from the firm's rules.`,
+        "The decision stays with the reviewer.",
+      ] } };
+  }
+  return { codes: [], out: {} };
+}
+
+/* The answer checks the platform runs before anyone sees an AI answer. */
+function validationChecks(codes, failed) {
+  return [
+    { ok: true, text: "Answer matches the required format" },
+    { ok: !failed, text: `Covers every code from the rules (${codes.length})` },
+    { ok: true, text: "Mentions no code that is not in the input" },
+    { ok: !failed, text: `Uses no verdict words (${VERDICT_WORDS.slice(0, 4).join(", ")} …)` },
+  ];
+}
+
+function aiRun(task, ref) {
+  const g = generate(task, ref);
+  const t = AI_TASKS[task];
+  const mode = S.ai.mode;
+  const meta = { prompt: t.prompt, input: maskedInput(task, ref, g.codes), ms: 600 + Math.floor(Math.random() * 900) };
+  if (mode === "offline") {
+    Object.assign(meta, { kind: "offline", model: "offline-deterministic-v1", attempts: 1, checks: validationChecks(g.codes, false), errors: [] });
+  } else if (S.ai.invalid && t.built) {
+    Object.assign(meta, { kind: "fallback", model: "claude-opus-5-5", attempts: 2, checks: validationChecks(g.codes, true),
+      errors: ["attempt 1: uses verdict language: “is suitable for the client”", `attempt 2: does not cover ${g.codes.slice(0, 2).join(", ") || "every code"}`] });
+  } else {
+    Object.assign(meta, { kind: "ai", model: "claude-opus-5-5", attempts: 1, checks: validationChecks(g.codes, false), errors: [] });
+  }
+  return { codes: g.codes, out: g.out, meta };
+}
+
+function aiLabel(o) {
+  if (!AI_TASKS[o.task].built) return { cls: "", text: "Proposed feature, simulated in this prototype. Assistive only: it decides nothing." };
+  if (o.meta.kind === "offline") return { cls: "fb", text: "Rule-based text (offline mode): no AI model was called." };
+  if (o.meta.kind === "fallback") return { cls: "fb", text: "Rule-based text: the AI answer failed validation twice, so the rules wrote this instead." };
+  return { cls: "", text: "AI-generated draft. Assistive only: a person must accept or dismiss it. It decides nothing." };
+}
+
+function ownerChip(o) {
+  return `<span class="badge ${o === "client" ? "b-warn" : o === "carrier" ? "b-info" : o === "compliance" ? "b-bad" : ""}">${esc(o)}</span>`;
+}
+
+function aiBody(o) {
+  const x = o.out;
+  if (o.task === "nigo_explanation" || o.task === "readiness_explain") {
+    return `<p style="margin:8px 0 0">${esc(x.summary)}</p>
+      <ul class="ai-items">${x.items.map((i) => `<li><div class="row"><span class="code">${esc(i.code)}</span>${ownerChip(i.owner)}</div><div style="margin-top:3px">${esc(i.explanation)}</div><div class="fix">Fix: ${esc(i.fix)}</div></li>`).join("")}</ul>
+      ${x.client_note ? `<div class="small strong">Draft note to the client</div><pre>${esc(x.client_note)}</pre>` : ""}`;
+  }
+  if (o.task === "doc_review" || o.task === "bi_review") {
+    return `<p style="margin:8px 0 0">Documentation quality: <span class="badge ${x.quality === "Strong" ? "b-ok" : x.quality === "Adequate" ? "b-warn" : "b-bad"}">${x.quality}</span></p>
+      <p style="margin:6px 0 0">${esc(x.summary)}</p>
+      ${x.gaps.length ? `<div class="small strong" style="margin-top:8px">Gaps</div><ul class="ai-items">${x.gaps.map((gp) => `<li><span class="code">${esc(gp.code)}</span><div style="margin-top:3px">${esc(gp.description)}</div></li>`).join("")}</ul>` : ""}
+      ${x.questions.length ? `<div class="small strong">Questions to ask the rep</div><ul style="margin:6px 0;padding-left:18px">${x.questions.map((q) => `<li>${esc(q)}</li>`).join("")}</ul>` : ""}`;
+  }
+  if (o.task === "agent_message") return `<pre>${esc(x.message)}</pre>`;
+  if (o.task === "case_summary") return `<ul style="margin:8px 0;padding-left:18px">${x.bullets.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>`;
+  return "";
+}
+
+/* One AI card: ask, wait, read the labelled answer, see how it was produced, accept or dismiss. */
+function aiPanel(task, ref, intro) {
+  const t = AI_TASKS[task];
+  const all = S.db.ai.filter((o) => o.task === task && o.ref === ref);
+  const o = all[all.length - 1];
+  const off = S.ai.mode === "off";
+  const head = `<div class="ai-head"><div><span class="lab">${t.built ? "AI assistant" : "AI assistant · proposed"}</span><h3>${esc(t.name)}</h3></div>
+    <button class="btn btn-sm btn-ai" data-ai-ask="${task}" data-ai-ref="${esc(ref)}" ${off || o?.status === "working" ? "disabled" : ""}>${o ? "Ask again" : "Ask AI"}</button></div>`;
+  if (off) return `<div class="ai ${t.built ? "" : "proposed"}">${head}<p class="small muted" style="margin:8px 0 0">AI assistance is switched off by the administrator (AI assistant page). Everything else keeps working.</p></div>`;
+  if (!o) return `<div class="ai ${t.built ? "" : "proposed"}">${head}<p class="small" style="margin:8px 0 0">${esc(intro || t.what)}</p></div>`;
+  if (o.status === "working") return `<div class="ai">${head}<div class="ai-working"><span class="spin" aria-hidden="true"></span>Queued: masking the input and asking the model…</div></div>`;
+  const lab = aiLabel(o);
+  const decided = o.status === "accepted" ? `<div class="ai-decided">✓ Accepted by <strong>${esc(uname(o.decidedBy))}</strong> · ${when(o.decidedAt)}. Accepting records the person's judgment; it changes nothing in the case.</div>`
+    : o.status === "dismissed" ? `<div class="ai-decided">Dismissed by <strong>${esc(uname(o.decidedBy))}</strong> · ${when(o.decidedAt)}: “${esc(o.reason)}”</div>`
+    : `<div class="ai-actions"><button class="btn btn-sm btn-primary" data-ai-accept="${o.id}">Accept</button>
+        <input id="reason-${o.id}" placeholder="Reason for dismissing" aria-label="Reason for dismissing">
+        <button class="btn btn-sm" data-ai-dismiss="${o.id}">Dismiss</button></div><span class="fmsg" id="rerr-${o.id}" hidden>Enter a reason of at least 3 characters to dismiss.</span>`;
+  return `<div class="ai ${t.built ? "" : "proposed"}">${head}
+    <span class="ai-label ${lab.cls}">${esc(lab.text)}</span>
+    <div class="ai-meta">${o.meta.kind === "offline" ? "Offline" : "Claude"} · ${esc(o.meta.model)} · prompt ${esc(o.meta.prompt)} · ${o.meta.attempts} attempt${o.meta.attempts > 1 ? "s" : ""} · ${o.meta.ms} ms · asked by ${esc(uname(o.by))} · ${when(o.t)}${t.built ? "" : " · simulated"}</div>
+    ${aiBody(o)}
+    ${o.codes.length ? `<div class="small muted">Sources: ${o.codes.map(esc).join(", ")}</div>` : ""}
+    <details><summary>How this answer was produced</summary>
+      <div class="small strong" style="margin-top:8px">1. Sent to the model: only this task's fields, personal data masked</div>
+      <pre class="json">${esc(JSON.stringify(o.meta.input, null, 2))}</pre>
+      <div class="small muted">Never sent: full names, date of birth, email, phone, tax ID, bank details.</div>
+      <div class="small strong" style="margin-top:8px">2. Checks run on the answer before anyone sees it</div>
+      <ul class="checks">${o.meta.checks.map((c) => `<li class="${c.ok ? "" : "no"}">${esc(c.text)}</li>`).join("")}</ul>
+      ${o.meta.errors.length ? `<div class="small">${o.meta.errors.map((e) => `<div>✗ ${esc(e)}</div>`).join("")}<div style="margin-top:4px">After two failed attempts the rule-based text is shown instead.</div></div>` : ""}
+      <div class="small strong" style="margin-top:8px">3. A person decides</div>
+      <div class="small">The answer is a draft. Rules and the reviewer make every decision; accepting or dismissing is logged in the audit trail.</div>
+    </details>
+    ${decided}
+    ${all.length > 1 ? `<div class="small muted" style="margin-top:6px">${all.length - 1} earlier answer(s) kept · <a href="#/ai">AI activity</a></div>` : ""}</div>`;
+}
+
+function aiAsk(task, ref) {
+  if (S.ai.mode === "off") { toast("AI assistance is switched off"); return; }
+  S.db.aiSeq = (S.db.aiSeq || 100) + 1;
+  const o = { id: `AI-${S.db.aiSeq}`, task, ref, by: S.user, t: new Date().toISOString(), status: "working", codes: [], out: {}, meta: {} };
+  S.db.ai.push(o);
+  log(`AI requested: ${AI_TASKS[task].name}`, ref);
+  route();
+  setTimeout(() => {
+    Object.assign(o, aiRun(task, ref), { status: "pending" });
+    log(`AI output ready: ${AI_TASKS[task].name}${o.meta.kind === "fallback" ? " (rule-based fallback)" : ""}`, ref);
+    route();
+  }, 900);
+}
+
+function wireAI() {
+  document.querySelectorAll("[data-ai-ask]").forEach((b) => (b.onclick = () => aiAsk(b.dataset.aiAsk, b.dataset.aiRef)));
+  document.querySelectorAll("[data-ai-accept]").forEach((b) => (b.onclick = () => {
+    const o = S.db.ai.find((x) => x.id === b.dataset.aiAccept);
+    Object.assign(o, { status: "accepted", decidedBy: S.user, decidedAt: new Date().toISOString() });
+    log(`AI output accepted: ${AI_TASKS[o.task].name}`, o.ref); toast("Accepted and logged"); route();
+  }));
+  document.querySelectorAll("[data-ai-dismiss]").forEach((b) => (b.onclick = () => {
+    const o = S.db.ai.find((x) => x.id === b.dataset.aiDismiss);
+    const reason = ($(`#reason-${o.id}`)?.value || "").trim();
+    if (reason.length < 3) { $(`#rerr-${o.id}`).hidden = false; $(`#reason-${o.id}`).focus(); return; }
+    Object.assign(o, { status: "dismissed", reason, decidedBy: S.user, decidedAt: new Date().toISOString() });
+    log(`AI output dismissed: ${AI_TASKS[o.task].name} (${reason})`, o.ref); toast("Dismissed and logged"); route();
+  }));
+}
+
+/* Proposed: product-rule questions answered from the product profiles. */
+const RULE_QUESTIONS = [
+  { q: "Can I sell Example Indexed Annuity 7 in New York?", a: () => { const p = PRODUCTS.annuity[0]; return [`No. ${p.name} is available in “${p.states}”, so New York is excluded.`, `Source: product profile ${p.code}`]; } },
+  { q: "What face amounts does Example Term Life 20 accept?", a: () => { const p = PRODUCTS.life[0]; return [`${p.name} accepts face amounts from ${money(p.min)} to ${money(p.max)}.`, `Source: product profile ${p.code}`]; } },
+  { q: "Which annuity accepts the smallest initial premium?", a: () => { const p = PRODUCTS.annuity.slice().sort((a, b) => a.min - b.min)[0]; return [`${p.name} has the lowest minimum premium, ${money(p.min)}.`, `Source: product profiles ${PRODUCTS.annuity.map((x) => x.code).join(", ")}`]; } },
+  { q: "Is this client suitable for Example MYGA 5?", a: () => ["I can't answer that. Suitability is decided by the firm's rules and the reviewer, not by the assistant. I can explain the product's terms or the rule results instead.", "Guardrail: no suitability verdicts"] },
+];
+
+function aiCenterView() {
+  const isAdmin = can("admin");
+  const rows = S.db.ai.slice().reverse();
+  const card = ([key, t]) => `<div class="card feat ${t.built ? "" : "proposed"}">
+      <div class="row between"><h3>${esc(t.name)}</h3><span class="badge ${t.built ? "b-ok" : "b-prop"}">${t.built ? "Built" : "Proposed"}</span></div>
+      <div class="where">${esc(t.who)} · ${esc(t.where)}</div>
+      <p style="margin:0">${esc(t.what)}</p>
+      <div class="where">Prompt: <span class="code">${esc(t.prompt)}</span></div>
+      ${key !== "rule_qa" && key !== "bi_review" ? `<a class="btn btn-sm btn-ai" style="align-self:flex-start" href="${t.link}">Try it</a>` : key === "rule_qa" ? `<button class="btn btn-sm btn-ai" style="align-self:flex-start" data-scroll="qa">Try it below</button>` : `<a class="btn btn-sm btn-ai" style="align-self:flex-start" href="${t.link}">See the reviewer assistant</a>`}
+    </div>`;
+  return shell("overview", "ai", `
+    <div class="page-head"><div><h1>AI assistant</h1><p class="muted">How Ebix LifeAnnx uses AI: <strong>rules decide, AI assists, people approve.</strong></p></div></div>
+    <div class="card stack">
+      <h2>How every AI request works</h2>
+      <div class="pipe">
+        <span class="p">Person asks</span><span class="arr">→</span>
+        <span class="p">Only the task's fields</span><span class="arr">→</span>
+        <span class="p">Personal data masked</span><span class="arr">→</span>
+        <span class="p">Model drafts (Claude)</span><span class="arr">→</span>
+        <span class="p">Answer checked</span><span class="arr">→</span>
+        <span class="p">Retry once, else rule-based text</span><span class="arr">→</span>
+        <span class="p h">Person accepts or dismisses</span><span class="arr">→</span>
+        <span class="p h">Audit trail</span>
+      </div>
+      <p class="small muted" style="margin:0">In this prototype the AI text is produced in the page from the same rule results the platform uses. The platform sends the masked request to Claude when an administrator switches the model on; by default it runs offline.</p>
+    </div>
+    <h2 style="margin:22px 0 10px">Built AI features</h2>
+    <div class="grid g2">${Object.entries(AI_TASKS).filter(([, t]) => t.built).map(card).join("")}</div>
+    <h2 style="margin:22px 0 10px">Proposed AI features</h2>
+    <div class="grid g2">${Object.entries(AI_TASKS).filter(([, t]) => !t.built).map(card).join("")}</div>
+    <div class="grid g2" style="margin-top:22px">
+      <div class="card stack"><h2>Guardrails</h2>
+        <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px">
+          <li>AI never decides suitability, approves, declines, sets rates or reports carrier status.</li>
+          <li>Only the fields a task needs are sent; names, dates of birth, emails, phones, tax IDs and account numbers are masked.</li>
+          <li>Answers must match a fixed format, cover every rule code, invent no codes and use no verdict words; otherwise one retry, then rule-based text.</li>
+          <li>Every answer is labelled, and a person accepts it or dismisses it with a reason.</li>
+          <li>Every request, answer and decision is in the audit trail with the prompt version and model.</li>
+          <li>Asking for AI and accepting its output are separate permissions per business unit.</li>
+        </ul></div>
+      <div class="card stack"><h2>AI mode</h2>
+        <div><label for="aimode">Model used for AI requests</label>
+          <select id="aimode" ${isAdmin ? "" : "disabled"}>
+            <option value="model" ${S.ai.mode === "model" ? "selected" : ""}>Claude model (claude-opus-5-5)</option>
+            <option value="offline" ${S.ai.mode === "offline" ? "selected" : ""}>Offline: rule-based text, no model call</option>
+            <option value="off" ${S.ai.mode === "off" ? "selected" : ""}>Off: AI switched off</option>
+          </select>
+          ${isAdmin ? "" : '<p class="small muted" style="margin:6px 0 0">Only an administrator can change this. Switch persona to Sam Okafor to try it.</p>'}</div>
+        <label class="row" style="font-weight:500;color:var(--text);font-size:13px"><input type="checkbox" id="aiinvalid" ${S.ai.invalid ? "checked" : ""}> Demo: make the model's answer fail validation, to see the retry and rule-based fallback</label>
+      </div>
+    </div>
+    <div class="card stack" style="margin-top:16px" id="qa"><div class="row between"><h2>Ask about product rules</h2><span class="badge b-prop">Proposed</span></div>
+      <div class="row"><select id="qaq" style="flex:1;min-width:220px">${RULE_QUESTIONS.map((r, i) => `<option value="${i}">${esc(r.q)}</option>`).join("")}</select><button class="btn btn-ai" id="qago">Ask</button></div>
+      <div id="qaout"></div>
+    </div>
+    <div class="card" style="margin-top:16px"><h2>AI activity</h2>
+      ${rows.length ? `<div class="table-wrap"><table style="margin-top:8px"><thead><tr><th>When</th><th>Feature</th><th>Reference</th><th>Asked by</th><th>Produced by</th><th>Decision</th></tr></thead><tbody>
+      ${rows.map((o) => `<tr><td class="muted">${when(o.t)}</td><td>${esc(AI_TASKS[o.task].name)}</td><td><a href="#/${o.task === "doc_review" || o.task === "case_summary" ? "review" : "case"}/${esc(o.ref)}">${esc(o.ref)}</a></td><td>${esc(uname(o.by))}</td>
+        <td>${o.status === "working" ? "…" : o.meta.kind === "ai" ? `Claude · ${esc(o.meta.model)}` : o.meta.kind === "offline" ? "Offline rules" : "Rule-based fallback"}</td>
+        <td>${o.status === "accepted" ? '<span class="badge b-ok">Accepted</span>' : o.status === "dismissed" ? `<span class="badge">Dismissed</span> <span class="small muted">${esc(o.reason)}</span>` : o.status === "working" ? '<span class="badge b-ai">Working</span>' : '<span class="badge b-warn">Awaiting a person</span>'}</td></tr>`).join("")}
+      </tbody></table></div>` : '<p class="empty">No AI requests yet. Use a “Try it” link above.</p>'}</div>`);
+}
+function wireAICenter() {
+  const m = $("#aimode"); if (m) m.onchange = () => { S.ai.mode = m.value; save(); log(`AI mode set to ${m.value}`, "—"); toast(`AI mode: ${m.options[m.selectedIndex].text}`); route(); };
+  const inv = $("#aiinvalid"); if (inv) inv.onchange = () => { S.ai.invalid = inv.checked; save(); toast(inv.checked ? "Next AI answers will fail validation (demo)" : "AI answers validate normally"); };
+  const go2 = $("#qago"); if (go2) go2.onclick = () => {
+    const [answer, src] = RULE_QUESTIONS[Number($("#qaq").value)].a();
+    $("#qaout").innerHTML = `<div class="ai proposed"><span class="lab">AI assistant · proposed</span><p style="margin:6px 0">${esc(answer)}</p><div class="small muted">${esc(src)} · simulated</div></div>`;
+    log("AI product-rule question (proposed feature)", "—");
+  };
+  document.querySelectorAll("[data-scroll]").forEach((b) => (b.onclick = () => document.getElementById(b.dataset.scroll).scrollIntoView({ behavior: "smooth" })));
+}
+
 function chain(c) {
   const flow = FLOW[c.biz];
   const idx = flow.indexOf(c.status === "Returned" ? "Draft" : c.status);
@@ -716,6 +1129,7 @@ function caseView(id) {
       ${c.review && c.status !== "Returned" ? `<div class="banner banner-ok" style="margin-top:12px"><strong>${esc(c.review.decision)} by ${esc(uname(c.review.by))}:</strong> ${esc(c.review.note)}</div>` : ""}
       ${c.ack ? `<div class="banner banner-info" style="margin-top:12px">Carrier acknowledgement ${esc(c.ack)} (simulated)</div>` : ""}
     </div>
+    ${c.biz === "life" ? readinessCard(c) : ""}
     <div class="grid g2" style="margin-top:16px">
       <div class="card"><h2>Documents</h2>
         <table style="margin-top:8px"><tbody>
@@ -727,6 +1141,24 @@ function caseView(id) {
         ${events.length ? `<ul class="timeline" style="margin-top:8px">${events.map((e) => `<li><span class="small muted">${when(e.t)}</span><span><strong>${esc(uname(e.u))}</strong> · ${esc(e.a)}</span></li>`).join("")}</ul>` : '<p class="empty">No activity yet.</p>'}</div>
     </div>`);
 }
+function readinessCard(c) {
+  const canRun = can("create") || can("transmit");
+  const r = c.readiness;
+  const blockers = r ? r.findings.filter((x) => x.level === "blocker").length : 0;
+  return `<div class="grid g2" style="margin-top:16px">
+    <div class="card stack">
+      <div class="row between"><h2>NIGO readiness</h2>${canRun ? `<button class="btn btn-sm btn-primary" id="readiness">Run readiness check</button>` : ""}</div>
+      ${!r ? `<p class="muted" style="margin:0">The readiness check runs the carrier's in-good-order rules on the case before it is submitted.${canRun ? "" : " Your role can view the result but not run the check."}</p>`
+        : `<div class="row"><span class="badge ${r.score >= 80 ? "b-ok" : r.score >= 50 ? "b-warn" : "b-bad"}">Score ${r.score}</span><span class="small muted">${blockers} blocker(s), ${r.findings.length - blockers} warning(s) · checked ${when(r.t)} by ${esc(uname(r.by))}</span></div>
+          ${r.findings.length ? `<ul class="findings" style="margin:0">${r.findings.map((x) => `<li class="finding ${x.level === "blocker" ? "blocker" : "warn"}"><div class="row"><span class="badge ${x.level === "blocker" ? "b-bad" : "b-warn"}">${x.level}</span><span class="code">${esc(x.code)}</span><span class="small muted">Owner: ${esc(x.owner)}</span></div><div style="margin-top:4px">${esc(x.msg)}</div><div class="fix">Fix: ${esc(x.fix)}</div></li>`).join("")}</ul>`
+            : `<div class="banner banner-ok" style="margin:0">In good order: no readiness findings.</div>`}`}
+    </div>
+    <div class="stack">
+      ${r && r.findings.length ? aiPanel("readiness_explain", c.id, "Ask the AI assistant to explain each finding in plain language and say exactly what to collect or correct.") + aiPanel("agent_message", c.id, "Ask the AI assistant to draft a message to the writing agent covering every finding, blockers first.")
+        : `<div class="ai"><span class="lab">AI assistant</span><p style="margin:6px 0 0">${r ? "Nothing to explain: the case has no readiness findings." : "Run the readiness check. If it finds problems, the AI assistant can explain them and draft a message to the agent."}</p></div>`}
+    </div>
+  </div>`;
+}
 function wireCase(id) {
   const c = S.db.cases.find((x) => x.id === id);
   if (!c) return;
@@ -736,6 +1168,12 @@ function wireCase(id) {
   on("#uw", () => { c.status = "Underwriting"; save(); log("Underwriting started (carrier)", c.id); route(); });
   on("#approve-uw", () => { c.status = "Approved"; save(); log("Carrier approved", c.id); route(); });
   on("#issue", () => { c.status = "Issued"; save(); log("Policy issued (carrier acknowledgement)", c.id); toast("Marked as issued"); route(); });
+  on("#readiness", () => {
+    const fs = lifeFindings(c);
+    const blockers = fs.filter((x) => x.level === "blocker").length;
+    c.readiness = { t: new Date().toISOString(), by: S.user, findings: fs, score: Math.max(0, 100 - blockers * 20 - (fs.length - blockers) * 5) };
+    save(); log(`Readiness check: ${blockers} blocker(s), ${fs.length - blockers} warning(s)`, c.id); route();
+  });
 }
 
 function reviewQueueView() {
@@ -770,11 +1208,8 @@ function reviewView(id) {
         <div><h3>Rule findings</h3><ul class="findings">${f.map((x) => `<li class="finding ${x.level === "blocker" ? "blocker" : x.level === "warn" ? "warn" : "pass"}"><div class="row"><span class="badge ${x.level === "blocker" ? "b-bad" : x.level === "warn" ? "b-warn" : "b-ok"}">${x.level === "blocker" ? "Blocker" : x.level === "warn" ? "Warning" : "Pass"}</span><strong>${esc(x.rule)}</strong></div><div style="margin-top:4px">${esc(x.msg)}</div></li>`).join("")}</ul></div>
       </div>
       <div class="stack">
-        <div class="ai"><div class="row between"><span class="lab">AI assistant · explains, never decides</span><span class="badge b-ai">Draft for reviewer</span></div>
-          <p style="margin:8px 0 6px">${flagged.length
-            ? `This recommendation needs attention on ${flagged.length} point${flagged.length > 1 ? "s" : ""}: ${esc(flagged.map((x) => x.rule.toLowerCase()).join(", "))}. ${f.some((x) => x.level === "blocker") ? "A blocker means the rules do not support approval as submitted; consider returning it to the rep with the reason." : "None is a blocker; document why the product still serves the client's best interest before approving."}`
-            : "All rules passed. The client's objective, horizon and liquidity are consistent with the product. Record your rationale and approve if you agree."}</p>
-          <p class="small muted" style="margin:0">Sources: client profile, product terms, firm best-interest rules. Prototype text — not generated by a live model.</p></div>
+        ${aiPanel("doc_review", c.id, `The rules flagged ${flagged.length} point${flagged.length === 1 ? "" : "s"}. Ask the AI assistant how well the file documents the recommendation and which questions to ask the rep. It never says whether the product suits the client.`)}
+        ${aiPanel("case_summary", c.id)}
         <div class="card"><h2>Decision</h2>
           ${own ? `<div class="banner banner-warn">You submitted this application. Separation of duties: another reviewer must decide it. Switch persona to <strong>Morgan Chen — Suitability reviewer</strong>.</div>` : ""}
           <label for="note" style="margin-top:10px">Rationale <span class="req">*</span></label>
@@ -785,6 +1220,7 @@ function reviewView(id) {
             <button class="btn btn-danger" id="return" ${own ? "disabled" : ""}>Return to rep</button>
           </div>
           ${f.some((x) => x.level === "blocker") ? '<p class="small muted" style="margin-top:8px">Approve is disabled while a blocker is open.</p>' : ""}
+          <p class="small muted" style="margin-top:8px">The decision is yours. Accepting an AI draft does not approve or return the case.</p>
         </div>
       </div>
     </div>`);
@@ -852,15 +1288,19 @@ function route() {
     case "review":
       if (!can("review")) { html = denied("review applications"); break; }
       html = b ? reviewView(b) : reviewQueueView(); after = () => b && wireReview(b); break;
+    case "ai": html = aiCenterView(); after = wireAICenter; break;
     case "audit": html = can("audit") ? auditView() : denied("see the audit trail"); break;
     case "admin": html = can("admin") ? adminView() : denied("manage users and roles");
-      after = () => { const r = $("#reset"); if (r) r.onclick = () => { if (confirm("Reset all demo applications and activity?")) { S.db = seed(); draft = null; save(); toast("Demo data reset"); route(); } }; };
+      after = () => { const r = $("#reset"); if (r) r.onclick = () => {
+        if (r.dataset.armed !== "1") { r.dataset.armed = "1"; r.textContent = "Click again to reset all demo data"; return; }
+        S.db = seed(); draft = null; save(); toast("Demo data reset"); route(); }; };
       break;
     default: return go("#/select");
   }
   app.innerHTML = html;
   wireShell();
   after();
+  wireAI();
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);

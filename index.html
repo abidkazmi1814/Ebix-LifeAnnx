@@ -214,6 +214,11 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
 .chat-note{font-size:10.5px;color:var(--muted);padding:0 12px 10px;background:#fff}
 .typing{align-self:flex-start;color:var(--ai);font-size:12.5px;font-weight:600}
 @media (max-width:520px){.chat-panel{right:calc(8px + env(safe-area-inset-right,0px));left:calc(8px + env(safe-area-inset-left,0px));width:auto;max-width:none}.chat-fab span{display:none}}
+/* quote */
+.pick{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--text);border:1px solid var(--border);border-radius:7px;padding:6px 10px;margin:0;background:#fff;cursor:pointer}
+.qtable th,.qtable td{text-align:center}.qtable th:first-child,.qtable td:first-child{text-align:left}
+.qtable tr.hl td{background:var(--info-bg)}
+.illus{font-size:11px;font-weight:700;color:var(--warning);background:var(--warning-bg);border-radius:999px;padding:2px 8px;white-space:nowrap}
 @media (max-width:860px){
   .auth{grid-template-columns:1fr}
   .auth-brand{padding:20px 16px;gap:10px}
@@ -271,14 +276,14 @@ const CAN = {
 };
 const PRODUCTS = {
   life: [
-    { code: "TL20", name: "Example Term Life 20", kind: "Term life", min: 100000, max: 5000000, states: "All except NY" },
-    { code: "UL-G", name: "Example Guaranteed UL", kind: "Universal life", min: 50000, max: 2000000, states: "All" },
-    { code: "WL-P", name: "Example Whole Life Plus", kind: "Whole life", min: 25000, max: 1000000, states: "All" },
+    { code: "TL20", name: "Example Term Life 20", kind: "Term life", min: 100000, max: 5000000, states: "All except NY", maxAge: 65 },
+    { code: "UL-G", name: "Example Guaranteed UL", kind: "Universal life", min: 50000, max: 2000000, states: "All", maxAge: 80 },
+    { code: "WL-P", name: "Example Whole Life Plus", kind: "Whole life", min: 25000, max: 1000000, states: "All", maxAge: 80 },
   ],
   annuity: [
-    { code: "FIA7", name: "Example Indexed Annuity 7", kind: "Fixed indexed annuity", min: 10000, max: 1000000, states: "All except NY" },
-    { code: "MYGA5", name: "Example MYGA 5", kind: "Multi-year guaranteed annuity", min: 5000, max: 2000000, states: "All" },
-    { code: "SPIA", name: "Example Income Annuity", kind: "Immediate income annuity", min: 25000, max: 1500000, states: "All" },
+    { code: "FIA7", name: "Example Indexed Annuity 7", kind: "Fixed indexed annuity", min: 10000, max: 1000000, states: "All except NY", maxAge: 85 },
+    { code: "MYGA5", name: "Example MYGA 5", kind: "Multi-year guaranteed annuity", min: 5000, max: 2000000, states: "All", maxAge: 85 },
+    { code: "SPIA", name: "Example Income Annuity", kind: "Immediate income annuity", min: 25000, max: 1500000, states: "All", maxAge: 90 },
   ],
 };
 const CARRIER = "Example Annuity Company (fictional carrier)";
@@ -289,6 +294,53 @@ const FLOW = {
   annuity: ["Draft", "In good order", "Submitted", "Under review", "Approved", "Transmitted", "Issued"],
 };
 
+/* ---------------- quote engine (rules, not AI) — life insurance only ----------------
+   Illustrative prices from a synthetic rate table. In the platform the carrier's own rate tables price the quote;
+   AI never sets a rate or a price. */
+const RATE_TABLE = "RATES-ILLUS-v1";
+const LIFE_FACTOR = { TL20: 1, "UL-G": 2.6, "WL-P": 6.2 };
+const LIFE_CLASSES = { No: [["Preferred Plus", 0.82], ["Preferred", 1], ["Standard Plus", 1.2], ["Standard", 1.42]], Yes: [["Preferred Tobacco", 1], ["Standard Tobacco", 1.3]] };
+const POLICY_FEE = 60, MONTHLY_FACTOR = 0.0875;
+const GUARANTEE = { TL20: "The premium stays level for the 20-year term.", "UL-G": "Paying this premium on schedule keeps the policy's no-lapse guarantee.", "WL-P": "Premiums stay level for life and the cash value grows at the guaranteed rate." };
+const money2 = (n) => "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const r2 = (n) => Math.round(n * 100) / 100;
+const defaultClass = (tob) => (tob === "Yes" ? "Preferred Tobacco" : "Preferred");
+const ageBand = (a) => (a ? `${Math.floor(Number(a) / 10) * 10}s` : "—");
+
+function quoteChecks(biz, code, d) {
+  const p = PRODUCTS[biz].find((x) => x.code === code), out = [], amt = Number(d.amount || 0), age = Number(d.age || 0);
+  if (!amt) out.push("Enter the face amount.");
+  else if (amt < p.min || amt > p.max) out.push(`Amount must be ${money(p.min)} – ${money(p.max)} (carrier rule).`);
+  if (!d.state) out.push("Choose the signing state.");
+  else if (d.state === "NY" && p.states.includes("except NY")) out.push("Not available in New York (carrier rule).");
+  if (!age) out.push("Enter the age.");
+  else if (age < 18 || age > p.maxAge) out.push(`Issue ages are 18–${p.maxAge} (carrier rule).`);
+  if (!d.sex || !d.tobacco) out.push("Choose sex at birth and tobacco use.");
+  return out;
+}
+function quoteResults(biz, d, codes) {
+  return codes.map((code) => {
+    const reasons = quoteChecks(biz, code, d);
+    if (reasons.length) return { product: code, ok: false, reasons };
+    const amt = Number(d.amount), age = Number(d.age);
+    const base = 0.55 * Math.pow(1.078, age - 30) * LIFE_FACTOR[code] * (d.sex === "Male" ? 1.22 : 1) * (d.tobacco === "Yes" ? 2.7 : 1);
+    return { product: code, ok: true, classes: LIFE_CLASSES[d.tobacco].map(([name, m]) => {
+      const annual = r2((amt / 1000) * base * m + POLICY_FEE);
+      return { name, annual, monthly: r2(annual * MONTHLY_FACTOR) };
+    }) };
+  });
+}
+/* Figures are computed when first needed (seeded quotes) and stored when a quote is saved. */
+function qFig(q) { if (!q.figures) q.figures = quoteResults(q.biz, q.data, q.products); return q.figures; }
+function quoteMain(q) { const ok = qFig(q).filter((x) => x.ok); return { ok, main: ok.find((x) => x.product === q.pick?.product) || ok[0] }; }
+function quoteHeadline(q) {
+  const { main } = quoteMain(q);
+  if (!main) return "No product available";
+  const pn = PRODUCTS[q.biz].find((x) => x.code === main.product).name;
+  const c = main.classes.find((x) => x.name === (q.pick?.cls || defaultClass(q.data.tobacco))) || main.classes[0];
+  return `${pn} · ${money2(c.monthly)}/mo at ${c.name}`;
+}
+
 function seed() {
   const d = (n) => new Date(Date.now() - n * 864e5).toISOString();
   return {
@@ -297,7 +349,7 @@ function seed() {
       { id: "LA-1031", biz: "life", product: "TL20", status: "Underwriting", by: "rep", created: d(9), name: "Priya Shah", amount: 750000, state: "TX", missing: 0, score: null, review: null },
       { id: "LA-1032", biz: "life", product: "UL-G", status: "Draft", by: "rep", created: d(3), name: "Marcus Bell", amount: 250000, state: "FL", missing: 4, score: null, review: null },
       { id: "LA-1034", biz: "life", product: "WL-P", status: "Issued", by: "rep", created: d(21), name: "Elena Rossi", amount: 100000, state: "IL", missing: 0, score: null, review: null },
-      { id: "LA-1036", biz: "life", product: "TL20", status: "Submitted", by: "rep", created: d(1), name: "David Okoye", amount: 1000000, state: "GA", missing: 0, score: null, review: null },
+      { id: "LA-1036", biz: "life", product: "TL20", status: "Submitted", by: "rep", created: d(1), name: "David Okoye", amount: 1000000, state: "GA", missing: 0, score: null, review: null, quoteRef: "Q-1037" },
       { id: "AX-2033", biz: "annuity", product: "FIA7", status: "Under review", by: "rep2", created: d(2), name: "Helen Park", amount: 185000, state: "AZ", missing: 0, score: 64, review: null, age: 71, objective: "Growth with protection", horizon: "7–10 years", liquidity: "Moderate", source: "1035 exchange", income: 68000, worth: 640000 },
       { id: "AX-2035", biz: "annuity", product: "MYGA5", status: "Transmitted", by: "rep", created: d(6), name: "George Miller", amount: 120000, state: "OH", missing: 0, score: 88, review: { by: "reviewer", decision: "Approved", note: "Suitable: guaranteed rate fits stated objective." } },
       { id: "AX-2037", biz: "annuity", product: "SPIA", status: "Draft", by: "rep", created: d(1), name: "Linda Torres", amount: 300000, state: "CA", missing: 3, score: null, review: null },
@@ -311,11 +363,22 @@ function seed() {
       { t: d(5), u: "reviewer", a: "Approved suitability review", ref: "AX-2035" },
       { t: d(5), u: "ops", a: "Transmitted to carrier", ref: "AX-2035" },
       { t: d(2), u: "rep2", a: "Submitted application", ref: "AX-2033" },
+      { t: d(2), u: "rep", a: "Quote created", ref: "Q-1037" },
+      { t: d(1.2), u: "rep", a: "Quote converted to application LA-1036", ref: "Q-1037" },
       { t: d(1), u: "rep", a: "Submitted application", ref: "LA-1036" },
+      { t: d(1), u: "rep", a: "Quote created", ref: "Q-1039" },
     ],
     ai: [],
     aiSeq: 100,
+    quotes: seedQuotes(d),
+    quoteSeq: 1040,
   };
+}
+function seedQuotes(d) {
+  return [
+    { id: "Q-1037", biz: "life", by: "rep", t: d(2), name: "David Okoye", data: { amount: "1000000", age: "45", sex: "Male", tobacco: "No", state: "GA", h1: "No", build: "Yes" }, products: ["TL20", "UL-G"], pick: { product: "TL20", cls: "Preferred" }, status: "Converted", caseRef: "LA-1036" },
+    { id: "Q-1039", biz: "life", by: "rep", t: d(1), name: "Nora Hughes", data: { amount: "500000", age: "42", sex: "Female", tobacco: "No", state: "TX", h1: "No", build: "Not sure" }, products: ["TL20", "UL-G", "WL-P"], pick: null, status: "Open", caseRef: null },
+  ];
 }
 
 const KEY = "ebix-lifeannx-proto-v1";
@@ -323,6 +386,13 @@ let S;
 try { S = JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { S = null; }
 if (!S || !S.db) S = { user: null, db: seed() };
 if (!S.db.ai) { S.db.ai = []; S.db.aiSeq = 100; } // demo data saved before the AI features existed
+if (!S.db.quotes) { // demo data saved before quotes existed
+  const s0 = seed();
+  S.db.quotes = s0.quotes; S.db.quoteSeq = s0.quoteSeq;
+  S.db.quotes.forEach((q) => { const c = q.caseRef && S.db.cases.find((x) => x.id === q.caseRef); if (c) c.quoteRef = q.id; else if (q.caseRef) { q.status = "Open"; q.caseRef = null; q.pick = null; } });
+}
+S.db.quotes = S.db.quotes.filter((q) => q.biz === "life"); // quotes are for life insurance only
+S.db.cases.forEach((c) => { if (c.biz !== "life") delete c.quoteRef; });
 if (!S.ai) S.ai = { mode: "model", invalid: false };
 S.db.ai = S.db.ai.filter((o) => o.status !== "working"); // a request cut off by closing the page
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
@@ -360,6 +430,7 @@ function shell(biz, active, body) {
   const links = [];
   if (biz === "life" || biz === "annuity") {
     links.push([`#/${biz}`, "Dashboard", "dash"]);
+    if (biz === "life" && can("create")) links.push(["#/quote/life", "Quote", "quote"]);
     if (can("create")) links.push([`#/new/${biz}`, "New application", "new"]);
     links.push([`#/products/${biz}`, "Products", "products"]);
   }
@@ -462,7 +533,7 @@ function selectView() {
         <p class="muted">Pipeline, in-good-order rate and review turnaround across life and annuity.</p>
         <span class="btn btn-sm" style="align-self:flex-start;margin-top:6px">Open overview</span></a>
       <a class="card biz" href="#/ai" style="border-top-color:var(--ai)"><div class="name">AI assistant</div><div class="prod" style="color:var(--ai)">Rules decide · AI assists · People approve</div>
-        <p class="muted">See the 5 built AI features and 4 proposed ones, including the chat assistant, how every request is masked and checked, and the AI activity log.</p>
+        <p class="muted">See the ${Object.values(AI_TASKS).filter((t) => t.built).length} built AI features and ${Object.values(AI_TASKS).filter((t) => !t.built).length} proposed ones, including the chat assistant, how every request is masked and checked, and the AI activity log.</p>
         <span class="btn btn-sm btn-ai" style="align-self:flex-start;margin-top:6px">Open AI assistant</span></a>
     </div>`);
 }
@@ -517,16 +588,17 @@ function wireRows() { document.querySelectorAll("[data-open]").forEach((r) => (r
 function dashView(biz) {
   const rows = S.db.cases.filter((x) => x.biz === biz).slice().reverse();
   const count = (s) => rows.filter((x) => x.status === s).length;
+  const qs = S.db.quotes.filter((q) => q.biz === biz);
   const isLife = biz === "life";
   return shell(biz, "dash", `
     <div class="page-head">
       <div><h1>${isLife ? "Life Insurance" : "Annuity"} dashboard</h1>
         <p class="muted">${isLife ? "LifeAnnx" : "Annx"} · ${esc(me().firm)} · carrier: ${CARRIER}</p></div>
-      ${can("create") ? `<a class="btn btn-primary" href="#/new/${biz}">+ Create new application</a>` : `<span class="small muted">Your role can view applications but not create them.</span>`}
+      ${can("create") ? `<div class="row">${isLife ? '<a class="btn" href="#/quote/life">Get a quote</a>' : ""}<a class="btn btn-primary" href="#/new/${biz}">+ Create new application</a></div>` : `<span class="small muted">Your role can view applications but not create them.</span>`}
     </div>
-    ${tiles(isLife
+    ${tiles([...(isLife ? [[qs.filter((q) => q.status === "Open").length, "Open quotes", `${qs.filter((q) => q.status === "Converted").length} converted to applications`]] : []), ...(isLife
       ? [[count("Draft"), "Drafts", "Not yet in good order"], [count("Submitted"), "Submitted", "Awaiting carrier"], [count("Underwriting"), "In underwriting", "Requirements outstanding"], [count("Issued"), "Issued", "Policies in force"]]
-      : [[count("Draft"), "Drafts", "Not yet in good order"], [count("Under review"), "In suitability review", "Best-interest check"], [count("Transmitted"), "Transmitted", "Sent to carrier"], [count("Issued"), "Issued", "Contracts in force"]])}
+      : [[count("Draft"), "Drafts", "Not yet in good order"], [count("Under review"), "In suitability review", "Best-interest check"], [count("Transmitted"), "Transmitted", "Sent to carrier"], [count("Issued"), "Issued", "Contracts in force"]])])}
     <div class="card" style="margin-top:16px"><div class="row between"><h2>Applications</h2><span class="small muted">Click a row to open it</span></div>
       ${caseTable(rows, "No applications yet.")}</div>`);
 }
@@ -534,8 +606,8 @@ function dashView(biz) {
 function productsView(biz) {
   return shell(biz, "products", `
     <div class="page-head"><div><h1>Product shelf</h1><p class="muted">Products the carrier published and your firm approved for sale · ${CARRIER}</p></div></div>
-    <div class="card"><div class="table-wrap"><table><thead><tr><th>Code</th><th>Product</th><th>Type</th><th>${biz === "life" ? "Face amount" : "Premium"}</th><th>Availability</th><th>Firm status</th></tr></thead><tbody>
-    ${PRODUCTS[biz].map((p) => `<tr><td class="strong">${p.code}</td><td>${esc(p.name)}</td><td>${esc(p.kind)}</td><td>${money(p.min)} – ${money(p.max)}</td><td>${esc(p.states)}</td><td><span class="badge b-ok">On shelf</span></td></tr>`).join("")}
+    <div class="card"><div class="table-wrap"><table><thead><tr><th>Code</th><th>Product</th><th>Type</th><th>${biz === "life" ? "Face amount" : "Premium"}</th><th>Issue ages</th><th>Availability</th><th>Firm status</th><th></th></tr></thead><tbody>
+    ${PRODUCTS[biz].map((p) => `<tr><td class="strong">${p.code}</td><td>${esc(p.name)}</td><td>${esc(p.kind)}</td><td>${money(p.min)} – ${money(p.max)}</td><td>18–${p.maxAge}</td><td>${esc(p.states)}</td><td><span class="badge b-ok">On shelf</span></td><td>${biz === "life" && can("create") ? `<a class="btn btn-sm" href="#/quote/life/${p.code}">Quote</a>` : ""}</td></tr>`).join("")}
     </tbody></table></div>
     <p class="small muted" style="margin-top:10px">Carrier rules (amount limits, state availability) are checked automatically when an application is validated.</p></div>`);
 }
@@ -636,8 +708,57 @@ function missingFor(biz, d) {
 
 function startDraft(biz, existing) {
   draft = existing
-    ? { biz, id: existing.id, data: { ...(existing.data || {}) }, step: 0, validated: false }
-    : { biz, id: null, data: {}, step: 0, validated: false };
+    ? { biz, id: existing.id, data: { ...(existing.data || {}) }, step: 0, validated: false, quoteRef: existing.quoteRef || null }
+    : { biz, id: null, data: {}, step: 0, validated: false, quoteRef: null };
+}
+/* An application started from a quote: the quote's details fill the matching fields. */
+function startDraftFromQuote(q, code) {
+  const d = q.data, [first, ...rest] = (q.name || "").trim().split(/\s+/);
+  const data = { product: code, amount: d.amount, state: d.state, first, last: rest.join(" ") };
+  Object.assign(data, { gender: d.sex, tobacco: d.tobacco });
+  Object.keys(data).forEach((k) => { if (data[k] === undefined || data[k] === "") delete data[k]; });
+  draft = { biz: q.biz, id: null, data, step: 0, validated: false, quoteRef: q.id };
+}
+function quoteForRef(ref) {
+  const qr = draft && draft.id === ref ? draft.quoteRef : S.db.cases.find((x) => x.id === ref)?.quoteRef;
+  return qr ? S.db.quotes.find((x) => x.id === qr) : null;
+}
+/* Rules: what changed between the quote and the application. */
+function quoteDrift(biz, d, q) {
+  const qd = q.data, out = [];
+  const cmp = (label, a, b, fmt = (v) => v ?? "—") => { if (b === undefined || b === "") return; if (String(a ?? "") !== String(b)) out.push({ label, quoted: fmt(a), now: fmt(b) }); };
+  cmp("Product", q.pick?.product, d.product, (v) => (v ? prod(biz, v).name : "—"));
+  if (d.amount !== undefined && d.amount !== "" && Number(qd.amount) !== Number(d.amount)) out.push({ label: biz === "life" ? "Face amount" : "Premium", quoted: money(qd.amount), now: money(d.amount) });
+  cmp("Signing state", qd.state, d.state);
+  cmp("Sex at birth", qd.sex, d.gender); cmp("Tobacco use", qd.tobacco, d.tobacco);
+  if (d.dob) { const age = Math.floor((Date.now() - new Date(d.dob)) / 3.15576e10); if (age !== Number(qd.age)) out.push({ label: "Age", quoted: String(qd.age), now: String(age) }); }
+  return out;
+}
+/* Rules: re-price a life application at the quoted rate class (moved to the tobacco or non-tobacco equivalent). */
+function reprice(d, q) {
+  const cls0 = q.pick?.cls || defaultClass(q.data.tobacco);
+  const { main } = quoteMain(q);
+  const quoted = main && main.classes ? (main.classes.find((x) => x.name === cls0) || main.classes[0]).monthly : null;
+  const age = d.dob ? Math.floor((Date.now() - new Date(d.dob)) / 3.15576e10) : Number(q.data.age);
+  const now = quoteResults("life", { amount: d.amount, age, sex: d.gender, tobacco: d.tobacco, state: d.state }, [d.product || q.pick?.product])[0];
+  if (!now || !now.ok || quoted == null) return null;
+  const map = { Yes: { "Preferred Plus": "Preferred Tobacco", Preferred: "Preferred Tobacco", "Standard Plus": "Standard Tobacco", Standard: "Standard Tobacco" }, No: { "Preferred Tobacco": "Preferred", "Standard Tobacco": "Standard" } };
+  const cls = (map[d.tobacco] || {})[cls0] || cls0;
+  const c = now.classes.find((x) => x.name === cls) || now.classes[0];
+  return { quoted, now: c.monthly, cls: c.name };
+}
+function quoteCheckHtml(biz) {
+  const q = S.db.quotes.find((x) => x.id === draft.quoteRef);
+  if (!q) return "";
+  const diffs = quoteDrift(biz, draft.data, q);
+  const rp = biz === "life" ? reprice(draft.data, q) : null;
+  if (!diffs.length) return `<div class="banner banner-info">Matches quote <a href="#/quote/${q.id}">${q.id}</a>: ${esc(quoteHeadline(q))}.${biz === "life" ? " The final premium depends on the rate class underwriting assigns." : ""}</div>`;
+  return `<div class="banner banner-warn"><strong>${diffs.length} difference${diffs.length > 1 ? "s" : ""} from quote <a href="#/quote/${q.id}">${q.id}</a>.</strong> The rules re-price the application from its own details.
+      <div class="table-wrap"><table class="xtable" style="margin-top:6px;background:#fff;color:var(--text)"><thead><tr><th>Detail</th><th>Quoted</th><th>Application</th></tr></thead><tbody>
+      ${diffs.map((x) => `<tr><td>${esc(x.label)}</td><td>${esc(x.quoted)}</td><td class="strong">${esc(x.now)}</td></tr>`).join("")}</tbody></table></div>
+      ${rp && rp.quoted !== rp.now ? `<div style="margin-top:6px">Illustrative premium: quoted <strong>${money2(rp.quoted)}/mo</strong> → now <strong>${money2(rp.now)}/mo</strong> at ${esc(rp.cls)}.</div>` : ""}</div>
+    <div style="margin-top:8px">${draft.id ? aiPanel("quote_drift", draft.id, "Ask the AI assistant to explain each difference and its effect on the premium, and draft a note to the client.")
+      : `<div class="ai proposed"><span class="lab">AI assistant · proposed</span><p class="small" style="margin:6px 0 0">Save the draft, then ask the AI assistant to explain what changed since the quote.</p></div>`}</div>`;
 }
 
 function wizardView(biz) {
@@ -680,6 +801,7 @@ function wizardView(biz) {
               <ul class="errlist">${steps.map((s, i) => miss[s.id].map((m) => `<li><a href="#" data-step="${i}">${esc(s.title)}</a>: ${esc(m.msg)}</li>`).join("")).join("")}</ul></div>`
           : `<div class="banner banner-ok"><strong>In good order.</strong> All required fields are complete and every carrier and firm rule passed.</div>`
         : `<div class="banner banner-info">Select <strong>Validate</strong> to check the application.</div>`}
+      ${draft.quoteRef ? `<div style="margin-top:12px">${quoteCheckHtml(biz)}</div>` : ""}
       <div style="margin-top:12px">${draft.validated && total && draft.id
         ? aiPanel("nigo_explanation", draft.id, `The rules found ${total} item${total > 1 ? "s" : ""} to fix. Ask the AI assistant to explain each one in plain language, say who must fix it, and draft a note to the client.`)
         : `<div class="ai"><span class="lab">AI assistant</span><p style="margin:6px 0 0">${draft.validated ? "Everything required is present, so there is nothing to explain. Submitting sends it on; a person still approves it." : `Select <strong>Validate</strong>. If the rules find problems, the AI assistant can explain each one and draft a note to the client.`}</p></div>`}</div>
@@ -692,7 +814,8 @@ function wizardView(biz) {
   return shell(biz, "new", `
     <div class="page-head"><div><h1>${draft.id ? `Continue ${draft.id}` : `New ${biz === "life" ? "life insurance" : "annuity"} application`}</h1>
       <p class="muted">${esc(me().firm)} · ${CARRIER}</p></div>
-      <div class="row"><button class="btn btn-sm btn-ai" id="xopen">Pre-fill from document (AI · proposed)</button><button class="btn btn-sm" id="fill">Fill sample data</button></div></div>
+      <div class="row">${draft.quoteRef || biz !== "life" ? "" : '<a class="btn btn-sm" href="#/quote/life">Start from a quote</a>'}<button class="btn btn-sm btn-ai" id="xopen">Pre-fill from document (AI · proposed)</button><button class="btn btn-sm" id="fill">Fill sample data</button></div></div>
+    ${draft.quoteRef && S.db.quotes.find((x) => x.id === draft.quoteRef) ? `<div class="banner banner-info" style="margin:0 0 14px">Started from quote <a href="#/quote/${draft.quoteRef}">${draft.quoteRef}</a> · ${esc(quoteHeadline(S.db.quotes.find((x) => x.id === draft.quoteRef)))}. The quote's details are filled in; complete the rest.</div>` : ""}
     ${draft.extract ? extractPanel(biz) : ""}
     <div class="wizard"><div class="card"><ol class="steps">${nav}</ol></div><div class="card">${body}</div></div>`);
 }
@@ -744,7 +867,10 @@ function persistDraft(status) {
     S.db.cases.push(c);
     draft.id = c.id;
     log("Created application", c.id);
+    const q = draft.quoteRef && S.db.quotes.find((x) => x.id === draft.quoteRef);
+    if (q) { q.status = "Converted"; q.caseRef = c.id; log(`Quote converted to application ${c.id}`, q.id); log(`Created from quote ${q.id}`, c.id); }
   }
+  if (draft.quoteRef) c.quoteRef = draft.quoteRef;
   Object.assign(c, { product: d.product, amount: d.amount, state: d.state, name: [d.first, d.last].filter(Boolean).join(" "), missing: miss, data: { ...d }, status });
   if (biz === "annuity") Object.assign(c, { age: d.dob ? Math.floor((Date.now() - new Date(d.dob)) / 3.15576e10) : null, objective: d.objective, horizon: d.horizon, liquidity: d.liquidity, source: d.source, income: d.income, worth: d.worth, risk: d.risk });
   save();
@@ -823,8 +949,13 @@ const AI_TASKS = {
   doc_extract: { name: "Pre-fill from a document", prompt: "document_extraction (proposed)", who: "Sales rep", where: "Application wizard → Pre-fill from document", what: "Reads an uploaded document and proposes field values with a confidence score; the rep chooses which to apply.", built: false, link: "#/new/annuity" },
   chat: { name: "Ask LifeAnnx chat assistant", prompt: "chat_assistant (proposed)", who: "Everyone", where: "Chat button, bottom-right of every screen", what: "Answers life insurance and annuity questions, product rules and how to use LifeAnnx in a chat. It never recommends products or judges suitability, and masks personal data typed into it.", built: false, link: "#/ai" },
   rule_qa: { name: "Product-rule questions", prompt: "product_rules_qa (proposed)", who: "Sales rep, reviewer", where: "AI assistant page", what: "Answers questions about product limits and availability from the carrier's product profiles, citing the profile.", built: false, link: "#/ai" },
+  quote_explain: { name: "Explain the quote", prompt: "quote_explanation (proposed)", who: "Sales rep", where: "Quote → save → Ask AI", what: "A plain-language summary of the quoted price: what drives it, what is guaranteed and what is not, and a draft email to the client. Uses only figures from the quote calculation.", built: false, link: "#/quote/Q-1039" },
+  class_estimate: { name: "Rate-class estimate", prompt: "rate_class_estimate (proposed)", who: "Sales rep", where: "Quote → save → Ask AI", what: "Estimates the likely underwriting class from the quick health answers and shows the premium for that class and the one below, so the client is not surprised. Underwriting decides the class.", built: false, link: "#/quote/Q-1039" },
+  quote_compare: { name: "Compare quoted products", prompt: "quote_comparison (proposed)", who: "Sales rep", where: "Quote with 2+ products → save → Ask AI", what: "Describes the quoted products side by side (guarantees, term, surrender charges, price) without naming a best one. The rep and client choose.", built: false, link: "#/quote/Q-1039" },
+  quote_drift: { name: "Explain changes since the quote", prompt: "quote_drift (proposed)", who: "Sales rep", where: "Application started from a quote → Review & validate", what: "When the application differs from its quote, explains each difference and its effect on the premium, and drafts a note to the client.", built: false, link: "#/quote/Q-1039" },
 };
 const VERDICT_WORDS = ["suitable", "unsuitable", "approved", "declined", "will be issued", "best interest"];
+const QUOTE_TASKS = new Set(["quote_explain", "class_estimate", "quote_compare", "quote_drift"]);
 const CLIENT_STEPS = new Set(["insured", "owner", "beneficiaries", "health", "suitability"]);
 const LIFE_FINDINGS = {
   "AGE-DOB": { level: "blocker", owner: "advisor", msg: "Stated age does not match the date of birth on the signed date.", fix: "Confirm the date of birth with the client and correct the stated age (age last birthday)." },
@@ -885,6 +1016,16 @@ function premiumBand(n) {
 
 /* What is sent to the model: only the task's fields, with personal data masked. */
 function maskedInput(task, ref, codes) {
+  if (QUOTE_TASKS.has(task)) {
+    const q = task === "quote_drift" ? quoteForRef(ref) : S.db.quotes.find((x) => x.id === ref);
+    if (!q) return {};
+    const d = q.data;
+    const m = { business: q.biz, client_name: "[CLIENT]", date_of_birth: "[REDACTED]", age_band: ageBand(d.age), state: d.state, amount_band: premiumBand(d.amount), product_types: q.products.map((x) => prod(q.biz, x).kind), rate_table: RATE_TABLE };
+    Object.assign(m, { sex: d.sex, tobacco: d.tobacco });
+    if (task === "class_estimate") Object.assign(m, { major_condition_10y: d.h1 || "not answered", build_chart: d.build || "not answered" });
+    if (task === "quote_drift") m.differences = codes; else m.quoted_figures = codes;
+    return m;
+  }
   const { biz, data, c } = caseOrDraftData(ref);
   const base = { business: biz, product_type: prod(biz, data.product || c?.product).kind || "—", state: data.state || c?.state || "—" };
   const personal = { client_name: "[CLIENT]", date_of_birth: "[REDACTED]", email: "[REDACTED]" };
@@ -894,7 +1035,80 @@ function maskedInput(task, ref, codes) {
   return { ...base, ...personal, results: codes };
 }
 
+const DRIFT_EFFECT = {
+  "Tobacco use": "Tobacco and non-tobacco rate classes are priced very differently. Confirm the answer with the client.",
+  Age: "Premiums are based on age at issue. Confirm the date of birth.",
+  "Face amount": "The premium scales with the amount. Share a new quote if the client wants the quoted price.",
+  Product: "A different product has different pricing and guarantees. Share a new quote for it.",
+  "Signing state": "Check the product is available in the new signing state.",
+  "Sex at birth": "Rates differ by sex on this rate table. Confirm with the client.",
+};
+const dcode = (label) => "DIFF-" + label.toUpperCase().replace(/\s+/g, "-");
+function generateQuote(task, ref) {
+  if (task === "quote_drift") {
+    const { biz, data } = caseOrDraftData(ref);
+    const q = quoteForRef(ref);
+    if (!q) return { codes: [], out: { summary: "No quote is linked to this application.", items: [], client_note: "" } };
+    const diffs = quoteDrift(biz, data, q);
+    const rp = biz === "life" ? reprice(data, q) : null;
+    return { codes: diffs.map((x) => dcode(x.label)), out: {
+      summary: diffs.length ? `${diffs.length} detail${diffs.length > 1 ? "s" : ""} changed since quote ${q.id}.${rp && rp.quoted !== rp.now ? ` At ${rp.cls} the illustrative premium moves from ${money2(rp.quoted)} to ${money2(rp.now)} a month.` : ""}` : `Nothing has changed since quote ${q.id}.`,
+      items: diffs.map((x) => ({ code: dcode(x.label), owner: ["Tobacco use", "Age", "Sex at birth"].includes(x.label) ? "client" : "rep", explanation: `Quoted: ${x.quoted}. Application: ${x.now}.`, fix: DRIFT_EFFECT[x.label] || "Check the value with the client." })),
+      client_note: diffs.length ? `Dear [CLIENT],\n\nWhile completing your application, some details differ from the quote we discussed:\n${diffs.map((x) => `- ${x.label}: quoted ${x.quoted}, now ${x.now}`).join("\n")}\n\n${rp && rp.quoted !== rp.now ? `With these details the illustrative premium is ${money2(rp.now)} a month instead of ${money2(rp.quoted)}. ` : ""}The final price is confirmed after the application is reviewed.\n\nKind regards` : "",
+    } };
+  }
+  const q = S.db.quotes.find((x) => x.id === ref);
+  if (!q) return { codes: [], out: {} };
+  const { ok, main } = quoteMain(q);
+  const d = q.data;
+  const pn = (code) => prod(q.biz, code).name;
+  if (!main) return { codes: [], out: { summary: "No quoted product passed the carrier rules.", drivers: [], guaranteed: [], not_guaranteed: [], client_email: "", bullets: [], note: "", estimate: "—", confidence: "—", reasons: [], premiums: [] } };
+  const lifeCls = (r) => r.classes.find((x) => x.name === (q.pick?.cls || defaultClass(d.tobacco))) || r.classes[0];
+  if (task === "quote_compare") {
+    return { codes: ok.map((r) => `${r.product} ${lifeCls(r).name} ${money2(lifeCls(r).monthly)}/mo`), out: {
+      bullets: ok.map((r) => { const p = prod(q.biz, r.product); return `${p.name} (${p.kind.toLowerCase()}): ${money2(lifeCls(r).monthly)} a month at ${lifeCls(r).name}. ${GUARANTEE[r.product]}`; }),
+      note: "A factual description only. The rep and the client choose; nothing here is a recommendation.",
+    } };
+  }
+  if (task === "class_estimate") {
+    const tob = d.tobacco === "Yes";
+    let est, conf, reasons = [];
+    if (tob) { est = d.h1 === "Yes" || d.build === "No" ? "Standard Tobacco" : "Preferred Tobacco"; conf = "medium"; reasons.push("Tobacco use in the last 12 months: only tobacco classes apply."); }
+    else if (d.h1 === "Yes") { est = "Standard"; conf = "low"; reasons.push("A major condition was treated in the last 10 years: preferred classes are unlikely."); }
+    else if (d.build === "No") { est = "Standard Plus"; conf = "medium"; reasons.push("Height and weight are outside the standard build chart."); }
+    else if (d.build === "Yes") { est = "Preferred"; conf = "medium"; reasons.push("No major condition and build within the chart. Preferred Plus is possible after labs."); }
+    else { est = "Preferred"; conf = "low"; reasons.push("Build chart not answered, so the estimate is less certain."); }
+    if (!tob && d.h1 !== "Yes") reasons.push("No major condition treated in the last 10 years.");
+    reasons.push("Underwriting sets the class after reviewing the application, records and any exam.");
+    const idx = main.classes.findIndex((x) => x.name === est);
+    const pair = [main.classes[idx], main.classes[idx + 1]].filter(Boolean);
+    return { codes: pair.map((c) => `${main.product} ${c.name} ${money2(c.monthly)}/mo`), out: {
+      estimate: est, confidence: conf, reasons,
+      premiums: pair.map((c, i) => ({ name: c.name + (i ? " (one class lower)" : " (estimated)"), monthly: c.monthly, annual: c.annual })),
+      note: `${pn(main.product)}. An estimate to set expectations, not an underwriting decision.`,
+    } };
+  }
+  // quote_explain
+  {
+    const c = lifeCls(main), mins = main.classes.map((x) => x.monthly);
+    return { codes: main.classes.map((x) => `${main.product} ${x.name} ${money2(x.monthly)}/mo`), out: {
+      summary: `For ${money(d.amount)} of cover on ${pn(main.product)}, the illustrative premium is ${money2(c.monthly)} a month (${money2(c.annual)} a year) at ${c.name}. Across the ${main.classes.length} rate classes it runs from ${money2(Math.min(...mins))} to ${money2(Math.max(...mins))} a month.`,
+      drivers: [
+        `Age ${d.age} at issue: the older the insured when the policy starts, the higher the premium.`,
+        d.tobacco === "Yes" ? "Tobacco use in the last 12 months: tobacco rate classes apply and cost much more." : "No tobacco use in the last 12 months: non-tobacco rate classes apply.",
+        `Sex at birth (${d.sex}): this rate table prices it separately.`,
+        `Cover amount: priced per $1,000 of cover, plus a $${POLICY_FEE} yearly policy fee.`,
+        `Paying monthly costs ${money2(c.monthly * 12)} a year, against ${money2(c.annual)} paid yearly.`,
+      ],
+      guaranteed: [GUARANTEE[main.product]],
+      not_guaranteed: ["The rate class: underwriting sets it, so the final premium can differ from this quote.", ...(main.product === "WL-P" ? ["Dividends, if any."] : []), "These figures come from an illustrative rate table, not a carrier offer."],
+      client_email: `Dear [CLIENT],\n\nThank you for your time today. Here is the illustrative quote we discussed:\n\n- ${pn(main.product)}, ${money(d.amount)} of cover\n- ${money2(c.monthly)} a month at the ${c.name} rate class\n\n${GUARANTEE[main.product]} The final premium is confirmed once underwriting sets your rate class.\n\nPlease reply with any questions.\n\nKind regards`,
+    } };
+  }
+}
+
 function generate(task, ref) {
+  if (QUOTE_TASKS.has(task)) return generateQuote(task, ref);
   const { biz, data, c } = caseOrDraftData(ref);
   if (task === "nigo_explanation") {
     const r = wizardResults(biz, data);
@@ -945,7 +1159,15 @@ function generate(task, ref) {
 }
 
 /* The answer checks the platform runs before anyone sees an AI answer. */
-function validationChecks(codes, failed) {
+function validationChecks(codes, failed, task) {
+  if (QUOTE_TASKS.has(task)) {
+    return [
+      { ok: true, text: "Answer matches the required format" },
+      { ok: !failed, text: task === "quote_drift" ? `Covers every difference found by the rules (${codes.length})` : `Uses only figures from the quote calculation (${codes.length})` },
+      { ok: true, text: "States no price, rate or value that the rules did not calculate" },
+      { ok: !failed, text: "Uses no verdict or recommendation words (best, recommend, should buy, suitable …)" },
+    ];
+  }
   return [
     { ok: true, text: "Answer matches the required format" },
     { ok: !failed, text: `Covers every code from the rules (${codes.length})` },
@@ -960,12 +1182,12 @@ function aiRun(task, ref) {
   const mode = S.ai.mode;
   const meta = { prompt: t.prompt, input: maskedInput(task, ref, g.codes), ms: 600 + Math.floor(Math.random() * 900) };
   if (mode === "offline") {
-    Object.assign(meta, { kind: "offline", model: "offline-deterministic-v1", attempts: 1, checks: validationChecks(g.codes, false), errors: [] });
+    Object.assign(meta, { kind: "offline", model: "offline-deterministic-v1", attempts: 1, checks: validationChecks(g.codes, false, task), errors: [] });
   } else if (S.ai.invalid && t.built) {
-    Object.assign(meta, { kind: "fallback", model: "claude-opus-5-5", attempts: 2, checks: validationChecks(g.codes, true),
+    Object.assign(meta, { kind: "fallback", model: "claude-opus-5-5", attempts: 2, checks: validationChecks(g.codes, true, task),
       errors: ["attempt 1: uses verdict language: “is suitable for the client”", `attempt 2: does not cover ${g.codes.slice(0, 2).join(", ") || "every code"}`] });
   } else {
-    Object.assign(meta, { kind: "ai", model: "claude-opus-5-5", attempts: 1, checks: validationChecks(g.codes, false), errors: [] });
+    Object.assign(meta, { kind: "ai", model: "claude-opus-5-5", attempts: 1, checks: validationChecks(g.codes, false, task), errors: [] });
   }
   return { codes: g.codes, out: g.out, meta };
 }
@@ -983,7 +1205,22 @@ function ownerChip(o) {
 
 function aiBody(o) {
   const x = o.out;
-  if (o.task === "nigo_explanation" || o.task === "readiness_explain") {
+  if (o.task === "quote_explain") {
+    const li = (a) => a.map((v) => `<li>${esc(v)}</li>`).join("");
+    return `<p style="margin:8px 0 0">${esc(x.summary)}</p>
+      ${x.drivers.length ? `<div class="small strong" style="margin-top:8px">What drives the price</div><ul style="margin:4px 0;padding-left:18px">${li(x.drivers)}</ul>` : ""}
+      ${x.guaranteed.length ? `<div style="margin-top:6px"><span class="badge b-ok">Guaranteed</span><ul style="margin:4px 0;padding-left:18px">${li(x.guaranteed)}</ul></div>` : ""}
+      ${x.not_guaranteed.length ? `<div><span class="badge">Not guaranteed</span><ul style="margin:4px 0;padding-left:18px">${li(x.not_guaranteed)}</ul></div>` : ""}
+      ${x.client_email ? `<div class="small strong">Draft email to the client</div><pre>${esc(x.client_email)}</pre>` : ""}`;
+  }
+  if (o.task === "class_estimate") {
+    return `<p style="margin:8px 0 0">Likely class: <span class="badge b-info">${esc(x.estimate)}</span> <span class="small muted">confidence: ${esc(x.confidence)}</span></p>
+      <ul style="margin:6px 0;padding-left:18px">${x.reasons.map((v) => `<li>${esc(v)}</li>`).join("")}</ul>
+      ${x.premiums.length ? `<table class="xtable" style="background:#fff"><tbody>${x.premiums.map((p) => `<tr><td>${esc(p.name)}</td><td class="strong">${money2(p.monthly)}/mo</td><td class="muted">${money2(p.annual)}/yr</td></tr>`).join("")}</tbody></table>` : ""}
+      <p class="small muted" style="margin:6px 0 0">${esc(x.note)}</p>`;
+  }
+  if (o.task === "quote_compare") return `<ul style="margin:8px 0;padding-left:18px">${x.bullets.map((b) => `<li style="margin-bottom:4px">${esc(b)}</li>`).join("")}</ul><p class="small muted" style="margin:0">${esc(x.note)}</p>`;
+  if (o.task === "nigo_explanation" || o.task === "readiness_explain" || o.task === "quote_drift") {
     return `<p style="margin:8px 0 0">${esc(x.summary)}</p>
       <ul class="ai-items">${x.items.map((i) => `<li><div class="row"><span class="code">${esc(i.code)}</span>${ownerChip(i.owner)}</div><div style="margin-top:3px">${esc(i.explanation)}</div><div class="fix">Fix: ${esc(i.fix)}</div></li>`).join("")}</ul>
       ${x.client_note ? `<div class="small strong">Draft note to the client</div><pre>${esc(x.client_note)}</pre>` : ""}`;
@@ -1130,7 +1367,7 @@ function aiCenterView() {
     </div>
     <div class="card" style="margin-top:16px"><h2>AI activity</h2>
       ${rows.length ? `<div class="table-wrap"><table style="margin-top:8px"><thead><tr><th>When</th><th>Feature</th><th>Reference</th><th>Asked by</th><th>Produced by</th><th>Decision</th></tr></thead><tbody>
-      ${rows.map((o) => `<tr><td class="muted">${when(o.t)}</td><td>${esc(AI_TASKS[o.task].name)}</td><td><a href="#/${o.task === "doc_review" || o.task === "case_summary" ? "review" : "case"}/${esc(o.ref)}">${esc(o.ref)}</a></td><td>${esc(uname(o.by))}</td>
+      ${rows.map((o) => `<tr><td class="muted">${when(o.t)}</td><td>${esc(AI_TASKS[o.task].name)}</td><td><a href="#/${String(o.ref).startsWith("Q-") ? "quote" : o.task === "doc_review" || o.task === "case_summary" ? "review" : "case"}/${esc(o.ref)}">${esc(o.ref)}</a></td><td>${esc(uname(o.by))}</td>
         <td>${o.status === "working" ? "…" : o.meta.kind === "ai" ? `Claude · ${esc(o.meta.model)}` : o.meta.kind === "offline" ? "Offline rules" : "Rule-based fallback"}</td>
         <td>${o.status === "accepted" ? '<span class="badge b-ok">Accepted</span>' : o.status === "dismissed" ? `<span class="badge">Dismissed</span> <span class="small muted">${esc(o.reason)}</span>` : o.status === "working" ? '<span class="badge b-ai">Working</span>' : '<span class="badge b-warn">Awaiting a person</span>'}</td></tr>`).join("")}
       </tbody></table></div>` : '<p class="empty">No AI requests yet. Use a “Try it” link above.</p>'}</div>`);
@@ -1147,8 +1384,139 @@ function wireAICenter() {
   document.querySelectorAll("[data-scroll]").forEach((b) => (b.onclick = () => document.getElementById(b.dataset.scroll).scrollIntoView({ behavior: "smooth" })));
 }
 
+/* ---------------- quote ----------------
+   The rules price the quote from the rate table; AI only explains, estimates and compares. */
+let qf = null; // in-progress quote form (saved to S.db.quotes on Save)
+const QSAMPLE = {
+  life: { name: "Nora Hughes", amount: "500000", age: "42", sex: "Female", tobacco: "No", state: "TX", h1: "No", build: "Yes" },
+};
+const QFIELDS = {
+  life: [
+    { id: "name", label: "Client name (optional)" },
+    { id: "amount", label: "Face amount ($)", type: "number", req: true },
+    { id: "age", label: "Age", type: "number", req: true },
+    { id: "sex", label: "Sex at birth", type: "select", req: true, options: opt(["Female", "Male"]) },
+    { id: "tobacco", label: "Tobacco use in last 12 months", type: "select", req: true, options: opt(["No", "Yes"]) },
+    { id: "state", label: "Signing state", type: "select", req: true, options: opt(STATES) },
+    { id: "h1", label: "Major condition treated in the last 10 years?", type: "select", options: opt(["No", "Yes"]) },
+    { id: "build", label: "Height and weight within the build chart?", type: "select", options: opt(["Yes", "No", "Not sure"]) },
+  ],
+};
+function qStart(biz, existing, preselect) {
+  qf = existing
+    ? { biz: existing.biz, id: existing.id, data: { ...existing.data, name: existing.name || "" }, products: existing.products.slice(), calc: true }
+    : { biz, id: null, data: {}, products: preselect ? [preselect] : PRODUCTS[biz].map((p) => p.code), calc: false };
+}
+function qFieldHtml(f) {
+  const v = qf.data[f.id] ?? "", id = `q_${f.id}`;
+  const ctl = f.type === "select"
+    ? `<select id="${id}" data-q="${f.id}"><option value="">Select…</option>${f.options.map((o) => `<option value="${esc(o.v)}" ${String(v) === String(o.v) ? "selected" : ""}>${esc(o.l)}</option>`).join("")}</select>`
+    : `<input id="${id}" data-q="${f.id}" type="${f.type || "text"}" value="${esc(v)}" ${f.type === "number" ? 'min="0"' : ""}>`;
+  return `<div class="field"><label for="${id}">${esc(f.label)}${f.req ? '<span class="req">*</span>' : ""}</label>${ctl}</div>`;
+}
+function saveQuote() {
+  const { name, ...data } = qf.data;
+  let q = qf.id && S.db.quotes.find((x) => x.id === qf.id);
+  if (!q) {
+    S.db.quoteSeq = (S.db.quoteSeq || 1040) + 1;
+    q = { id: `Q-${S.db.quoteSeq}`, biz: qf.biz, by: S.user, t: new Date().toISOString(), status: "Open", caseRef: null, pick: null };
+    S.db.quotes.push(q); qf.id = q.id;
+    log("Quote created", q.id);
+  } else log("Quote updated", q.id);
+  Object.assign(q, { name: (name || "").trim(), data, products: qf.products.slice(), figures: quoteResults(qf.biz, data, qf.products), rateTable: RATE_TABLE });
+  save();
+  return q;
+}
+function quoteResultsHtml(biz, res, canApply) {
+  const pn = (code) => esc(prod(biz, code).name);
+  const apply = (r) => (canApply && r.ok ? `<button class="btn btn-sm btn-primary" data-qapply="${r.product}">Start application</button>` : "");
+  {
+    const first = res.find((r) => r.ok);
+    const classes = first ? first.classes.map((c) => c.name) : [];
+    const dc = defaultClass(qf.data.tobacco);
+    return `<div class="table-wrap"><table class="qtable"><thead><tr><th>Rate class</th>${res.map((r) => `<th>${pn(r.product)}<div class="small muted" style="font-weight:400">${esc(prod(biz, r.product).kind)}</div></th>`).join("")}</tr></thead><tbody>
+      ${classes.map((name) => `<tr class="${name === dc ? "hl" : ""}"><td>${esc(name)}${name === dc ? ' <span class="small muted">(shown in lists)</span>' : ""}</td>${res.map((r) => { const c = r.ok && r.classes.find((x) => x.name === name); return `<td>${c ? `<strong>${money2(c.monthly)}</strong>/mo<div class="small muted">${money2(c.annual)}/yr</div>` : "—"}</td>`; }).join("")}</tr>`).join("")}
+      <tr><td>Carrier rules</td>${res.map((r) => `<td>${r.ok ? '<span class="badge b-ok">Available</span>' : `<span class="badge b-bad">Not available</span><div class="small" style="color:var(--danger);margin-top:4px">${r.reasons.map(esc).join("<br>")}</div>`}</td>`).join("")}</tr>
+      ${canApply ? `<tr><td></td>${res.map((r) => `<td>${apply(r)}</td>`).join("")}</tr>` : ""}
+      </tbody></table></div>
+      <p class="small muted" style="margin:8px 0 0">${first ? `${esc(first.classes.length === 2 ? "Tobacco" : "Non-tobacco")} classes. Monthly = yearly premium × ${MONTHLY_FACTOR}. ` : ""}The final premium depends on the rate class underwriting assigns.</p>`;
+  }
+}
+function quoteView(biz, q) {
+  if (q) { if (!qf || qf.id !== q.id) qStart(q.biz, q); }
+  else if (!qf || qf.biz !== biz || qf.id) qStart(biz);
+  const res = qf.calc && qf.products.length ? quoteResults(biz, qf.data, qf.products) : null;
+  const okCount = res ? res.filter((r) => r.ok).length : 0;
+  const saved = qf.id && S.db.quotes.find((x) => x.id === qf.id);
+  const converted = saved && saved.status === "Converted";
+  const list = S.db.quotes.filter((x) => x.biz === biz).slice().reverse();
+  const ai = saved && quoteMain(saved).main
+    ? `<div class="grid g2" style="margin-top:16px">${aiPanel("quote_explain", saved.id)}${aiPanel("class_estimate", saved.id)}</div>
+       ${qFig(saved).filter((r) => r.ok).length > 1 ? `<div style="margin-top:16px">${aiPanel("quote_compare", saved.id)}</div>` : ""}`
+    : res && okCount ? `<div class="ai proposed" style="margin-top:16px"><span class="lab">AI assistant · proposed</span><p class="small" style="margin:6px 0 0">Save the quote to ask the AI assistant to explain it in plain language, estimate the likely rate class and compare the products. The prices themselves come from the rules, never from AI.</p></div>` : "";
+  return shell(biz, "quote", `
+    <div class="page-head"><div>${saved ? `<div class="small muted"><a href="#/quote/life">Life quotes</a> › ${saved.id}</div>` : ""}
+      <h1>${saved ? `Quote ${saved.id}${saved.name ? ` · ${esc(saved.name)}` : ""}` : "New life insurance quote"}</h1>
+      <p class="muted">Illustrative prices from a synthetic rate table (${RATE_TABLE}) · not a carrier offer <span class="illus">Illustrative</span></p></div>
+      <div class="row">${saved ? `<a class="btn btn-sm" href="#/quote/${biz}">+ New quote</a>` : ""}<button class="btn btn-sm" id="qfill">Fill sample data</button></div></div>
+    ${converted ? `<div class="banner banner-ok" style="margin:0 0 14px">Converted to application <a href="#/case/${saved.caseRef}">${saved.caseRef}</a> · ${esc(quoteHeadline(saved))}. Start a new quote to price other options.</div>` : ""}
+    <div class="card">
+      <h2>Client and cover</h2>
+      <p class="small muted" style="margin:4px 0 12px">Only what pricing needs. The full application comes after the client chooses.</p>
+      <div class="form">${QFIELDS[biz].map(qFieldHtml).join("")}</div>
+      <h3 style="margin:16px 0 8px">Products to compare</h3>
+      <div class="row">${PRODUCTS[biz].map((p) => `<label class="pick"><input type="checkbox" data-qp="${p.code}" ${qf.products.includes(p.code) ? "checked" : ""}> ${esc(p.name)}</label>`).join("")}</div>
+      <div class="row between" style="margin-top:18px">
+        <span class="small muted">The two health questions feed the AI rate-class estimate; they do not change the price.</span>
+        <div class="row"><button class="btn btn-primary" id="qcalc">${res ? "Recalculate" : "Calculate quote"}</button><button class="btn" id="qsave" ${okCount ? "" : "disabled"}>${saved ? "Save changes" : "Save quote"}</button></div>
+      </div>
+    </div>
+    ${res ? `<div class="card" style="margin-top:16px"><div class="row between"><h2>Quote</h2><span class="small muted">Priced by the rules from ${RATE_TABLE}</span></div><div style="margin-top:12px">${quoteResultsHtml(biz, res, !converted)}</div></div>` : ""}
+    ${ai}
+    <div class="card" style="margin-top:16px"><h2>Life quotes</h2>
+      ${list.length ? `<div class="table-wrap"><table style="margin-top:8px"><thead><tr><th>Reference</th><th>Client</th><th>Products</th><th>Quoted</th><th>Created</th><th>Status</th></tr></thead><tbody>
+        ${list.map((x) => `<tr class="click" data-qopen="${x.id}"><td class="strong">${x.id}</td><td>${esc(x.name || "—")}</td><td>${x.products.map((c) => esc(c)).join(", ")}</td><td>${esc(quoteHeadline(x))}</td><td class="muted">${day(x.t)}</td>
+          <td>${x.status === "Converted" ? `<span class="badge b-ok">Converted</span> <span class="small muted">${esc(x.caseRef)}</span>` : '<span class="badge b-info">Open</span>'}</td></tr>`).join("")}
+      </tbody></table></div>` : '<p class="empty">No quotes yet.</p>'}</div>`);
+}
+function wireQuote() {
+  document.querySelectorAll("[data-q]").forEach((el) => (el.oninput = el.onchange = () => { qf.data[el.dataset.q] = el.value; }));
+  document.querySelectorAll("[data-qp]").forEach((el) => (el.onchange = () => {
+    const set = new Set(qf.products); el.checked ? set.add(el.dataset.qp) : set.delete(el.dataset.qp);
+    qf.products = PRODUCTS[qf.biz].map((p) => p.code).filter((c) => set.has(c));
+  }));
+  const on = (id, fn) => { const el = $("#" + id); if (el) el.onclick = fn; };
+  const goOrRoute = (h) => (location.hash === h ? route() : go(h));
+  on("qcalc", () => { if (!qf.products.length) { toast("Choose at least one product"); return; } qf.calc = true; route(); });
+  on("qfill", () => { qf.data = { ...QSAMPLE[qf.biz], ...Object.fromEntries(Object.entries(qf.data).filter(([, v]) => v !== "")) }; qf.calc = true; toast(qf.biz === "life" ? "Sample client filled in — try changing the age or tobacco answer" : "Sample client filled in — try a time horizon under 5 years"); route(); });
+  on("qsave", () => { const q = saveQuote(); toast(`Quote ${q.id} saved`); goOrRoute(`#/quote/${q.id}`); });
+  document.querySelectorAll("[data-qapply]").forEach((b) => (b.onclick = () => {
+    const q = saveQuote();
+    q.pick = { product: b.dataset.qapply, cls: q.biz === "life" ? defaultClass(q.data.tobacco) : null };
+    save();
+    startDraftFromQuote(q, b.dataset.qapply);
+    log(`Application started from quote (${b.dataset.qapply})`, q.id);
+    toast(`Application started from ${q.id} — the quote's details are filled in`);
+    go(`#/new/${q.biz}`);
+  }));
+  document.querySelectorAll("[data-qopen]").forEach((r) => (r.onclick = () => go(`#/quote/${r.dataset.qopen}`)));
+}
+function caseQuoteCard(c) {
+  const q = S.db.quotes.find((x) => x.id === c.quoteRef);
+  if (!q) return "";
+  const rp = c.biz === "life" && c.data ? reprice(c.data, q) : null;
+  return `<div class="card" style="margin-top:16px"><div class="row between"><h2>Quote</h2><a class="btn btn-sm" href="#/quote/${q.id}">Open ${q.id}</a></div>
+    <dl class="facts" style="margin-top:10px">
+      <div><dt>Quoted</dt><dd>${esc(quoteHeadline(q))}</dd></div>
+      <div><dt>Quoted on</dt><dd>${day(q.t)}</dd></div>
+      <div><dt>Rate table</dt><dd>${RATE_TABLE} (illustrative)</dd></div>
+      ${rp ? `<div><dt>Re-priced on this application</dt><dd>${money2(rp.now)}/mo at ${esc(rp.cls)}</dd></div>` : ""}
+    </dl>
+    ${c.biz === "life" ? `<p class="small muted" style="margin:8px 0 0">${["Approved", "Issued"].includes(c.status) ? "The final premium comes from the carrier's underwriting decision (not simulated in this prototype)." : "The final premium is set after underwriting assigns the rate class."}</p>` : ""}</div>`;
+}
+
 function chain(c) {
-  const flow = FLOW[c.biz];
+  const flow = c.quoteRef ? ["Quoted", ...FLOW[c.biz]] : FLOW[c.biz];
   const idx = flow.indexOf(c.status === "Returned" ? "Draft" : c.status);
   return `<div class="chain">${flow.map((s, i) => `<span class="s ${i < idx ? "done" : i === idx ? "cur" : ""}">${esc(s)}</span>${i < flow.length - 1 ? '<span class="arr">›</span>' : ""}`).join("")}</div>`;
 }
@@ -1183,6 +1551,7 @@ function caseView(id) {
       ${c.review && c.status !== "Returned" ? `<div class="banner banner-ok" style="margin-top:12px"><strong>${esc(c.review.decision)} by ${esc(uname(c.review.by))}:</strong> ${esc(c.review.note)}</div>` : ""}
       ${c.ack ? `<div class="banner banner-info" style="margin-top:12px">Carrier acknowledgement ${esc(c.ack)} (simulated)</div>` : ""}
     </div>
+    ${c.quoteRef ? caseQuoteCard(c) : ""}
     ${c.biz === "life" ? readinessCard(c) : ""}
     <div class="grid g2" style="margin-top:16px">
       <div class="card"><h2>Documents</h2>
@@ -1303,7 +1672,7 @@ function auditView() {
   return shell("overview", "audit", `
     <div class="page-head"><div><h1>Audit trail</h1><p class="muted">Every sign-in, change and decision, newest first. In the platform this log is tamper-evident (hash-chained).</p></div></div>
     <div class="card"><div class="table-wrap"><table><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Reference</th></tr></thead><tbody>
-      ${rows.map((e) => `<tr><td class="muted">${when(e.t)}</td><td>${esc(uname(e.u))}</td><td>${esc(e.a)}</td><td>${e.ref && e.ref !== "—" ? `<a href="#/case/${esc(e.ref)}">${esc(e.ref)}</a>` : "—"}</td></tr>`).join("")}
+      ${rows.map((e) => `<tr><td class="muted">${when(e.t)}</td><td>${esc(uname(e.u))}</td><td>${esc(e.a)}</td><td>${e.ref && e.ref !== "—" ? `<a href="#/${String(e.ref).startsWith("Q-") ? "quote" : "case"}/${esc(e.ref)}">${esc(e.ref)}</a>` : "—"}</td></tr>`).join("")}
     </tbody></table></div></div>`);
 }
 
@@ -1393,6 +1762,9 @@ const KB = [
   { id: "h_new", topic: "Starting an application", keys: ["new application", "start an application", "create an application", "start a case", "new case"], src: "LifeAnnx help",
     a: "Choose Life or Annuity in the top bar, then select New application (or “+ Create new application” on the dashboard). The wizard walks through each step; fields marked * are required. Use “Fill sample data” for a quick demo, or “Pre-fill from document” to see the proposed AI pre-fill.",
     next: ["How do I validate an application?"] },
+  { id: "h_quote", topic: "Life quotes", keys: ["quote", "how much would", "premium cost", "price a policy", "rate class"], src: "LifeAnnx help; illustrative rate table",
+    a: "On the Life dashboard select “Get a quote” (or Quote in the top menu). Enter the face amount, age, sex at birth, tobacco use and signing state, tick the products to compare and select Calculate quote. The rules price each product by rate class and check the carrier's limits; prices are illustrative, and underwriting sets the final rate class.\n\nSave the quote to ask the AI assistant to explain it or estimate the likely rate class, then select “Start application” to carry the quote's details into a new application. Quotes are for life insurance only.",
+    next: ["What is term life?", "What is underwriting?"] },
   { id: "h_validate", topic: "Validation", keys: ["validate", "validation", "required field", "error"], src: "LifeAnnx help",
     a: "Open the last step, Review & validate, and select Validate. LifeAnnx checks every required field and the carrier's and firm's rules, lists each problem with a link to its step, and only enables Submit when the application is in good order. Then you can ask the AI assistant to explain the problems.",
     next: ["What does NIGO mean?", "How does the AI assistant help?"] },
@@ -1414,7 +1786,7 @@ const KB = [
 ];
 
 const CHAT_START = {
-  life: ["What is term life?", "Who are primary and contingent beneficiaries?", "What is a paramedical exam?", "Which life products can I sell in New York?"],
+  life: ["How do I get a quote?", "What is term life?", "Who are primary and contingent beneficiaries?", "What is a paramedical exam?", "Which life products can I sell in New York?"],
   annuity: ["What is a fixed indexed annuity?", "How do surrender charges work?", "What is a 1035 exchange?", "What does best interest mean?"],
   other: ["What is an annuity?", "Term vs whole life?", "How do I start a new application?", "Is this product suitable for my client?"],
 };
@@ -1529,7 +1901,7 @@ function renderChat(focus = false) {
 /* ---------------- router ---------------- */
 function route() {
   const h = location.hash || "#/login";
-  const [, a, b] = h.split("/");
+  const [, a, b, c3] = h.split("/");
   const app = $("#app");
   if (!S.user && a !== "login") return go("#/login");
   if (a === "login") { app.innerHTML = loginView(); wireLogin(); CHAT.open = false; CHAT.msgs = []; renderChat(); window.scrollTo(0, 0); return; }
@@ -1546,6 +1918,18 @@ function route() {
       if (!can("create")) { html = denied("create applications"); break; }
       if (!u.biz.includes(b)) { html = denied(`work in the ${b} business`); break; }
       html = wizardView(b); after = () => wireWizard(b); break;
+    case "quote": {
+      if (!can("create")) { html = denied("create quotes"); break; }
+      const isRef = !!b && b.startsWith("Q-");
+      const q = isRef ? S.db.quotes.find((x) => x.id === b) : null;
+      if (isRef && !q) { html = shell("select", "", `<div class="card">Quote ${esc(b)} was not found. <a href="#/select">Back</a></div>`); break; }
+      const qb = q ? q.biz : b;
+      if (qb === "annuity") { html = shell("annuity", "", `<div class="card"><h2>Quotes are for life insurance</h2><p class="muted" style="margin-top:6px">Annuity applications start directly in <a href="#/new/annuity">New application</a>.</p></div>`); break; }
+      if (qb !== "life") return go("#/select");
+      if (!u.biz.includes(qb)) { html = denied(`work in the ${qb} business`); break; }
+      if (c3 && !q) { qStart(qb, null, PRODUCTS[qb].some((p) => p.code === c3) ? c3 : null); history.replaceState(null, "", `#/quote/${qb}`); }
+      html = quoteView(qb, q); after = wireQuote; break;
+    }
     case "case": html = caseView(b); after = () => wireCase(b); break;
     case "review":
       if (!can("review")) { html = denied("review applications"); break; }

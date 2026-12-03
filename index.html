@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ebix LifeAnnx Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#f6f7f9;--surface:#fff;--text:#1b1f24;--muted:#5d6673;--border:#e2e5ea;
@@ -61,7 +64,77 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
 .tile .l{font-size:12px;color:var(--muted);margin-top:4px}
 .tile .n{font-size:11px;color:var(--muted);margin-top:6px}
 
-/* sign-in */
+/* sign-in (design from ebix-lifeannx-login.html; every rule is scoped to .lx so it cannot affect other screens) */
+@property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
+.lx{--lbg:#f1f4fb;--lcard:#fff;--ink:#0d1b36;--mute:#5b6b85;--line:#dde4f0;--field:#fff;--brand:#1f5bff;--vio:#7c5cff;--flow:#38d6ff;--hero1:#050f2b;--hero2:#0b2a7a;
+  min-height:calc(100vh - 27px);display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);background:var(--lbg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){.lx{--lbg:#080e1c;--lcard:#0f192d;--ink:#e7edf8;--mute:#93a3bd;--line:#223049;--field:#0a1323;--brand:#4b7bff;color-scheme:dark}}
+.lx .hero{position:relative;color:#fff;padding:36px clamp(24px,4.5vw,64px) 24px;display:flex;flex-direction:column;gap:20px;overflow:hidden;
+  background:radial-gradient(800px 460px at 85% 105%,rgba(124,92,255,.5),transparent 60%),radial-gradient(900px 480px at 0% 0%,#1b47b5 0%,transparent 62%),linear-gradient(165deg,var(--hero1),var(--hero2))}
+.lx #net{position:absolute;inset:0;width:100%;height:100%;opacity:.7;pointer-events:none}
+.lx .hero>*:not(canvas){position:relative;z-index:1}
+.lx .lbrand{font:700 21px/1 "Space Grotesk",sans-serif;letter-spacing:-.01em}
+.lx .ltag{margin:8px 0 0;font:600 16px/1.35 "Space Grotesk",sans-serif}
+.lx .ltag span{display:block}
+.lx .hsub{margin:4px 0 0;color:#b9c8e8;font-size:14px}
+.lx h1{margin:0;font:600 clamp(30px,3.2vw,44px)/1.08 "Space Grotesk",sans-serif;letter-spacing:-.025em;max-width:15ch}
+.lx .lead{margin:8px 0 0;color:#c9d6f1;max-width:46ch}
+.lx .pipe{width:100%;max-width:560px;height:auto;overflow:visible}
+.lx .rail{stroke:rgba(255,255,255,.3);stroke-width:2}
+.lx .tick{stroke:rgba(255,255,255,.2);stroke-dasharray:2 4}
+.lx .audit{stroke:rgba(56,214,255,.5);stroke-width:1.5;stroke-dasharray:6 5}
+.lx .node circle.b{fill:#0b2a6b;stroke:rgba(255,255,255,.55);stroke-width:1.5;animation:lx-pulse 3s ease-out infinite;animation-delay:calc(var(--k)*1.5s)}
+.lx .node path{fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lx .nai circle.b{fill:#2a1f78;stroke:#a897ff;filter:drop-shadow(0 0 12px rgba(124,92,255,.9))}
+.lx .ring{fill:none;stroke:url(#lxg);stroke-width:2;stroke-dasharray:3 7;transform-box:fill-box;transform-origin:center;animation:lx-spin 14s linear infinite}
+.lx .nm{fill:#fff;font:500 13px "IBM Plex Sans",sans-serif;text-anchor:middle}
+.lx .rl{fill:#8fb4ff;font:400 11px "IBM Plex Mono",monospace;text-anchor:middle}
+.lx .pkt{fill:var(--flow);filter:drop-shadow(0 0 6px var(--flow))}
+@keyframes lx-pulse{0%{fill:#1c7fd6;stroke:#38d6ff}14%,100%{fill:#0b2a6b;stroke:rgba(255,255,255,.55)}}
+@keyframes lx-spin{to{transform:rotate(360deg)}}
+.lx .copilot{max-width:560px;padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(8px)}
+.lx .ch{display:flex;align-items:center;gap:8px;font:600 13px "Space Grotesk",sans-serif}
+.lx .ch .dot{width:8px;height:8px;border-radius:50%;background:var(--flow);box-shadow:0 0 0 0 rgba(56,214,255,.7);animation:lx-ping 1.8s infinite}
+.lx .ch small{margin-left:auto;font:400 11px "IBM Plex Mono",monospace;color:#9fb2d8}
+.lx .ct{margin:8px 0 0;min-height:3em;font-size:15px;color:#eaf1ff}
+.lx .ct b{font-weight:600;color:var(--flow)}
+.lx .ct.warn b{color:#ffc470}
+.lx .cur{display:inline-block;width:2px;height:1em;margin-left:2px;vertical-align:-2px;background:var(--flow);animation:lx-blink 1s steps(2) infinite}
+@keyframes lx-ping{70%{box-shadow:0 0 0 8px rgba(56,214,255,0)}100%{box-shadow:0 0 0 0 rgba(56,214,255,0)}}
+@keyframes lx-blink{50%{opacity:0}}
+.lx .lchecks{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.lx .lchecks li{padding:5px 12px;border-radius:99px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#dbe5fa;font-size:13px}
+.lx .lchecks li::before{content:"✓ ";color:var(--flow);font-weight:600}
+.lx .lfoot{margin-top:auto;color:#9fb2d8;font-size:13px}
+.lx .panel{display:grid;place-items:center;padding:32px clamp(18px,4vw,48px);background:radial-gradient(520px 340px at 75% 15%,color-mix(in srgb,var(--vio) 14%,transparent),transparent 70%)}
+.lx .lcard{width:min(430px,100%);border-radius:20px;padding:30px;border:1.5px solid transparent;
+  background:linear-gradient(var(--lcard),var(--lcard)) padding-box,conic-gradient(from var(--a),var(--flow),var(--vio),var(--brand),var(--flow)) border-box;
+  box-shadow:0 24px 60px -28px rgba(60,70,200,.5);animation:lx-turn 9s linear infinite}
+@keyframes lx-turn{to{--a:360deg}}
+.lx .ltop{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.lx .mark{font:700 30px/1 "Space Grotesk",sans-serif;letter-spacing:-.03em}
+.lx .mark i{font-style:normal;color:var(--brand)}
+.lx .ai-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;font:500 12px "IBM Plex Sans",sans-serif;color:var(--vio);background:color-mix(in srgb,var(--vio) 12%,transparent)}
+.lx .ai-chip::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--vio);animation:lx-ping 1.8s infinite}
+.lx h2{margin:0;font:600 28px/1.15 "Space Grotesk",sans-serif;letter-spacing:-.02em}
+.lx .lcard .csub{color:var(--mute);margin:4px 0 20px;font-size:15px}
+.lx .sso{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--mute);font:500 15px inherit;font-family:inherit}
+.lx .sso:disabled{cursor:not-allowed}
+.lx .hint{margin:8px 0 0;color:var(--mute);font-size:13px}
+.lx .or{display:flex;align-items:center;gap:12px;margin:18px 0 14px;color:var(--mute);font-size:13px}
+.lx .or::before,.lx .or::after{content:"";flex:1;height:1px;background:var(--line)}
+.lx label{display:block;font-weight:600;font-size:14px;margin:0 0 6px;color:var(--ink)}
+.lx label b{color:#d92d4a}
+.lx select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);font:inherit;font-size:15px}
+.lx select:focus-visible,.lx .go:focus-visible{outline:3px solid color-mix(in srgb,var(--brand) 45%,transparent);outline-offset:2px}
+.lx .go{margin-top:18px;width:100%;padding:13px;border:0;border-radius:10px;background:linear-gradient(135deg,var(--brand),var(--vio));color:#fff;font:600 15px inherit;font-family:inherit;cursor:pointer;transition:filter .15s,transform .15s}
+.lx .go:hover:not(:disabled){filter:brightness(1.1)}
+.lx .go:active:not(:disabled){transform:scale(.99)}
+.lx .go:disabled{cursor:progress;opacity:.88}
+.lx .lmsg{min-height:1.4em;margin:12px 0 0;font-size:13px;color:var(--mute)}
+@media (max-width:900px){.lx{grid-template-columns:1fr}.lx .hero{padding:28px 20px 22px}.lx h1{max-width:none}}
+@media (prefers-reduced-motion:reduce){.lx .pkt{display:none}.lx .node circle.b,.lx .ring,.lx .lcard,.lx .cur,.lx .ch .dot,.lx .ai-chip::before{animation:none}}
+/* sign-in (previous design, no longer used by the login screen) */
 .auth{min-height:calc(100vh - 27px);display:grid;grid-template-columns:minmax(320px,44%) 1fr}
 .auth-brand{display:flex;flex-direction:column;justify-content:space-between;gap:32px;padding:40px 48px;color:#fff;background:linear-gradient(160deg,#0b2a5b,#123f86 55%,#1f5eff)}
 .auth-product{font-size:26px;font-weight:700}
@@ -463,52 +536,128 @@ function wireShell() {
 /* ---------------- screens ---------------- */
 function loginView() {
   return `
-  <div class="auth">
-    <aside class="auth-brand">
+  <div class="lx">
+    <section class="hero" aria-label="About Ebix LifeAnnx">
+      <canvas id="net" aria-hidden="true"></canvas>
       <div>
-        <div class="auth-product">Ebix LifeAnnx</div>
-        <div class="auth-hero">
-          <p class="l1">Simplifying Insurance.</p>
-          <p class="l1">Accelerating Business.</p>
-          <p class="l2">Digital AI Life Insurance &amp; Annuity Solutions</p>
-        </div>
+        <div class="lbrand">Ebix LifeAnnx</div>
+        <p class="ltag"><span>Simplifying Insurance.</span><span>Accelerating Business.</span></p>
+        <p class="hsub">Digital AI Life Insurance &amp; Annuity Solutions</p>
       </div>
-      <div class="auth-body">
-        <h2>Life &amp; annuity order entry</h2>
-        <p>Applications, suitability review and carrier transmission on one platform.</p>
-        <ul>
-          <li>Rules decide, AI assists, people approve</li>
-          <li>Every change and decision on an audit trail</li>
-          <li>Access by role and business unit</li>
-        </ul>
+      <div>
+        <h1>Life &amp; annuity order entry</h1>
+        <p class="lead">Applications, suitability review and carrier transmission on one platform.</p>
       </div>
-      <div class="auth-foot">Prototype · synthetic data only</div>
-    </aside>
-    <main class="auth-main">
-      <div class="auth-stack">
-        <img class="auth-logo" src="${LOGO}" alt="Ebix">
-        <form class="auth-card" id="login" novalidate>
-          <h1>Sign in</h1>
-          <p class="muted">to your Ebix LifeAnnx account</p>
-          <div class="sec-title">Corporate single sign-on</div>
-          <button type="button" class="btn w100" disabled>Sign in with SSO</button>
-          <p class="small muted" style="margin-top:6px">Shown for illustration; SSO is not part of this prototype.</p>
-          <div class="divider">or choose a demo persona</div>
-          <div class="f">
-            <label for="who">Demo user <span class="req">*</span></label>
-            <select id="who">
-              ${USERS.map((u) => `<option value="${u.id}">${esc(u.name)} — ${esc(u.role)}</option>`).join("")}
-            </select>
-          </div>
-          <p class="small muted" style="margin-top:8px">No password is needed: this prototype stores nothing outside your browser.</p>
-          <button class="btn btn-primary w100" type="submit" style="margin-top:14px">Sign In</button>
-        </form>
+      <svg class="pipe" viewBox="0 0 520 164" role="img" aria-label="Order pipeline: application, rules engine, AI assist, human approval and carrier transmission, with an audit trail beneath every step">
+        <defs><linearGradient id="lxg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38d6ff"/><stop offset="1" stop-color="#a897ff"/></linearGradient></defs>
+        <line class="rail" x1="40" y1="46" x2="480" y2="46"/>
+        <g class="tick"><line x1="40" y1="70" x2="40" y2="132"/><line x1="150" y1="70" x2="150" y2="132"/><line x1="260" y1="76" x2="260" y2="132"/><line x1="370" y1="70" x2="370" y2="132"/><line x1="480" y1="70" x2="480" y2="132"/></g>
+        <line class="audit" x1="40" y1="132" x2="480" y2="132"/>
+        <text class="rl" x="260" y="154">audit trail: every change and decision</text>
+        <circle class="pkt" r="5"><animateMotion dur="6s" repeatCount="indefinite" path="M40 46 H480"/></circle>
+        <circle class="pkt" r="5"><animateMotion dur="6s" begin="-3s" repeatCount="indefinite" path="M40 46 H480"/></circle>
+        <g class="node" style="--k:0" transform="translate(40 46)"><circle class="b" r="22"/><path d="M-6-9h9l4 4v13h-13zM3-9v4h4"/></g>
+        <g class="node" style="--k:1" transform="translate(150 46)"><circle class="b" r="22"/><path d="M-8-6h5M-8 6h5M-3-6v12M-3 0h10"/></g>
+        <g class="node nai" style="--k:2" transform="translate(260 46)"><circle class="ring" r="34"/><circle class="b" r="26"/><path d="M0-11l2.8 8.2L11 0l-8.2 2.8L0 11l-2.8-8.2L-11 0l8.2-2.8z"/></g>
+        <g class="node" style="--k:3" transform="translate(370 46)"><circle class="b" r="22"/><path d="M-7 0l5 5 9-10"/></g>
+        <g class="node" style="--k:4" transform="translate(480 46)"><circle class="b" r="22"/><path d="M-8 0h14M1-5l6 5-6 5"/></g>
+        <text class="nm" x="40" y="92">Application</text><text class="rl" x="40" y="108">intake</text>
+        <text class="nm" x="150" y="92">Rules engine</text><text class="rl" x="150" y="108">decides</text>
+        <text class="nm" x="260" y="100">AI assist</text><text class="rl" x="260" y="116">suggests</text>
+        <text class="nm" x="370" y="92">Approval</text><text class="rl" x="370" y="108">people sign off</text>
+        <text class="nm" x="480" y="92">Carrier</text><text class="rl" x="480" y="108">transmits</text>
+      </svg>
+      <div class="copilot" aria-live="polite">
+        <div class="ch"><span class="dot"></span>AI copilot<small>sample insight, synthetic data</small></div>
+        <p class="ct" id="lxct"><b id="lxst"></b> <span id="lxtx"></span><i class="cur"></i></p>
       </div>
-    </main>
+      <ul class="lchecks">
+        <li>Rules decide, AI assists, people approve</li>
+        <li>Every change and decision on an audit trail</li>
+        <li>Access by role and business unit</li>
+      </ul>
+      <div class="lfoot">Prototype · synthetic data only</div>
+    </section>
+    <section class="panel">
+      <form class="lcard" id="login" novalidate>
+        <div class="ltop"><div class="mark">Ebix<i>.</i></div><span class="ai-chip">AI assist on</span></div>
+        <h2>Sign in</h2>
+        <p class="csub">to your Ebix LifeAnnx account</p>
+        <button class="sso" type="button" disabled>Sign in with SSO</button>
+        <p class="hint">Shown for illustration; SSO is not part of this prototype.</p>
+        <div class="or"><span>or choose a demo persona</span></div>
+        <label for="who">Demo user <b aria-hidden="true">*</b></label>
+        <select id="who" required>
+          ${USERS.map((u) => `<option value="${u.id}">${esc(u.name)} — ${esc(u.role)}</option>`).join("")}
+        </select>
+        <p class="hint">No password is needed: this prototype stores nothing outside your browser.</p>
+        <button id="lxgo" class="go" type="submit">Sign in as ${esc(USERS[0].name)}</button>
+        <p id="lxmsg" class="lmsg" role="status"></p>
+      </form>
+    </section>
   </div>`;
 }
 function wireLogin() {
-  $("#login").onsubmit = (e) => { e.preventDefault(); S.user = $("#who").value; save(); log("Signed in", "—"); go("#/select"); };
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const who = $("#who"), btn = $("#lxgo"), msg = $("#lxmsg");
+  const name = () => USERS.find((u) => u.id === who.value).name;
+  who.onchange = () => { btn.disabled = false; btn.textContent = `Sign in as ${name()}`; msg.textContent = ""; };
+  $("#login").onsubmit = (e) => {
+    e.preventDefault();
+    if (btn.disabled) return;
+    btn.disabled = true; btn.textContent = "Signing in…";
+    const id = who.value;
+    setTimeout(() => { S.user = id; save(); log("Signed in", "—"); go("#/select"); }, reduce ? 0 : 600);
+  };
+
+  // AI copilot: typed sample insights (stops when the login screen is left)
+  const items = [
+    ["Passed", "Income, age and risk profile match the selected annuity.", ""],
+    ["Needs attention", "Beneficiary signature is missing on page 3.", "warn"],
+    ["Ready", "A person signs off before the order goes to the carrier.", ""],
+  ];
+  const ct = $("#lxct"), st = $("#lxst"), tx = $("#lxtx");
+  let i = 0;
+  const show = (n) => { ct.className = "ct " + items[n][2]; st.textContent = items[n][0]; tx.textContent = items[n][1]; };
+  const type = () => {
+    if (!ct.isConnected) return;
+    const it = items[i]; let k = 0;
+    ct.className = "ct " + it[2]; st.textContent = it[0]; tx.textContent = "";
+    (function step() {
+      if (!ct.isConnected) return;
+      tx.textContent = it[1].slice(0, ++k);
+      if (k < it[1].length) setTimeout(step, 24); else setTimeout(() => { i = (i + 1) % items.length; type(); }, 2400);
+    })();
+  };
+  reduce ? show(0) : type();
+
+  // neural-network backdrop (stops when the login screen is left)
+  const c = $("#net"), x = c.getContext("2d"), dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let nodes = [], W = 0, H = 0;
+  const size = () => {
+    const r = c.parentNode.getBoundingClientRect(); W = r.width; H = r.height;
+    c.width = W * dpr; c.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const n = Math.max(24, Math.min(70, Math.round((W * H) / 14000)));
+    nodes = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - 0.5) * 0.25, vy: (Math.random() - 0.5) * 0.25, p: Math.random() * 6.28 }));
+  };
+  const draw = (t) => {
+    if (!c.isConnected) return;
+    x.clearRect(0, 0, W, H);
+    for (let a = 0; a < nodes.length; a++) {
+      const A = nodes[a];
+      if (!reduce) { A.x += A.vx; A.y += A.vy; if (A.x < 0 || A.x > W) A.vx *= -1; if (A.y < 0 || A.y > H) A.vy *= -1; }
+      for (let b = a + 1; b < nodes.length; b++) {
+        const B = nodes[b], d = Math.hypot(A.x - B.x, A.y - B.y);
+        if (d < 120) { x.strokeStyle = `rgba(120,170,255,${(0.28 * (1 - d / 120)).toFixed(3)})`; x.beginPath(); x.moveTo(A.x, A.y); x.lineTo(B.x, B.y); x.stroke(); }
+      }
+      const g = 0.5 + 0.5 * Math.sin((t || 0) / 900 + A.p);
+      x.fillStyle = `rgba(${g > 0.8 ? "56,214,255" : "150,185,255"},${(0.35 + g * 0.5).toFixed(2)})`;
+      x.beginPath(); x.arc(A.x, A.y, 1.6 + g * 1.2, 0, 6.28); x.fill();
+    }
+    if (!reduce) requestAnimationFrame(draw);
+  };
+  size(); draw(0);
+  if (window.ResizeObserver) { const ro = new ResizeObserver(() => { if (!c.isConnected) { ro.disconnect(); return; } size(); if (reduce) draw(0); }); ro.observe(c.parentNode); }
 }
 
 function selectView() {
